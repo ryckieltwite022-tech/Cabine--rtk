@@ -229,11 +229,6 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
 .msg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .btn-del-msg{padding:4px 8px;font-size:11px;border-radius:8px;width:auto;background:#FEF2F2;color:var(--danger);border:1px solid #FECACA}
 
-/* Styles intégrés : Grille Salariale & Inventaire Mensuel collés */
-.rtk-paie-inv-box input,.rtk-paie-inv-box select{margin-bottom:0;padding:8px 9px;font-size:13px;border-radius:9px}
-.rtk-paie-inv-box label{font-size:11.5px;margin-bottom:3px}
-.rtk-paie-inv-btn{width:auto;padding:8px 10px;font-size:12px;border-radius:9px}
-
 #toastNotif{
   position:fixed;top:72px;left:50%;transform:translateX(-50%);
   background:#1E293B;color:#fff;padding:10px 16px;border-radius:99px;
@@ -556,198 +551,389 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
     <div id="statutCloture" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
   </div>
 
-  <!-- BLOC COLLÉ : GRILLE SALARIALE & CALCUL PAIE + INVENTAIRE & BILAN MENSUEL CABINE (PATRON + CODE MODIFIABLE) -->
-  <div class="card rtk-paie-inv-box" id="blocPaieEtInventaireColle" style="padding:12px;display:none">
-    <!-- 1. GRILLE SALARIALE & CALCUL PAIE -->
-    <button type="button" onclick="demanderOuvertureSectionPaie('PAIE')" id="btnTogglePaie"
-      style="width:100%;padding:12px 14px;background:#1e3a8a;color:#ffffff;border:none;border-radius:12px 12px 0 0;font-size:14px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-      <span>🔐 💼 Grille Salariale &amp; Calcul Paie</span>
-      <span id="paieChevron">🔒 Code requis</span>
+  <!-- === BLOC GRILLE SALARIALE, PAIE & INVENTAIRE MENSUEL - RTK CABINE (COMPLET + ARCHIVAGE PREUVE) === -->
+  <div id="rtk-paie-wrapper" style="font-family: Arial, sans-serif; max-width: 520px; margin: 12px auto;">
+
+    <!-- ========================================================= -->
+    <!-- SECTION 1 : GRILLE SALARIALE & CALCUL PAIE                -->
+    <!-- ========================================================= -->
+    <button type="button" onclick="toggleGrillePaie()" id="btnTogglePaie"
+      style="width: 100%; padding: 12px 15px; background: #1e3a8a; color: #ffffff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <span>💼 Grille Salariale &amp; Calcul Paie</span>
+      <span id="paieChevron">▼ Ouvrir</span>
     </button>
 
-    <div id="contenuGrillePaie" style="display:none;background:#ffffff;border:1px solid #cbd5e1;border-top:none;border-bottom:none;padding:12px;">
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-        <button type="button" class="rtk-paie-inv-btn" onclick="toggleConfigRegles()" id="btnConfigRegles"
-          style="flex:1;min-width:120px;background:#0f766e;color:#ffffff;">⚙️ Règles &amp; Noms</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="ouvrirModalModifierCodeCoffre()"
-          style="flex:1;min-width:115px;background:#7c3aed;color:#ffffff;">🔑 Changer Code</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="verrouillerSectionsCoffre()"
-          style="flex:1;min-width:95px;background:#fef3c7;color:#92400e;">🔒 Verrouiller</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="reinitialiserCalculPaie()"
-          style="flex:1;min-width:95px;background:#e2e8f0;color:#0f172a;">🔄 Réinitialiser</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="copierResumePaie()"
-          style="flex:1;min-width:95px;background:#1d4ed8;color:#ffffff;">📋 Copier</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="imprimerBulletinPaie()"
-          style="flex:1;min-width:105px;background:#334155;color:#ffffff;">🖨️ Bulletin</button>
+    <div id="contenuGrillePaie" style="display: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 8px 8px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); margin-bottom: 14px;">
+
+      <!-- Barre des boutons d'action / modification -->
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+        <button type="button" onclick="toggleConfigRegles()" id="btnConfigRegles"
+          style="flex: 1; min-width: 130px; padding: 8px 10px; background: #0f766e; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          ⚙️ Modifier Règles &amp; Noms
+        </button>
+        <button type="button" onclick="reinitialiserCalculPaie()"
+          style="flex: 1; min-width: 105px; padding: 8px 10px; background: #e2e8f0; color: #0f172a; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          🔄 Réinitialiser
+        </button>
+        <button type="button" onclick="copierResumePaie()"
+          style="flex: 1; min-width: 105px; padding: 8px 10px; background: #1d4ed8; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          📋 Copier Résumé
+        </button>
+        <button type="button" onclick="imprimerBulletinPaie()"
+          style="flex: 1; min-width: 115px; padding: 8px 10px; background: #334155; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          🖨️ Imprimer &amp; Archiver
+        </button>
       </div>
 
-      <div id="panneauConfigRegles" style="display:none;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px;margin-bottom:12px;font-size:12px;color:#134e4a;">
-        <div style="font-weight:800;margin-bottom:8px;font-size:12.5px;">🛠️ Paramètres généraux &amp; libellés modifiables :</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div><label>Salaire base (FC) :</label><input type="number" id="cfgBaseMensuelle" value="120000" step="1000" oninput="appliquerConfigRegles()"></div>
-          <div><label>Jours de référence :</label><input type="number" id="cfgJoursRef" value="26" min="1" max="31" oninput="appliquerConfigRegles()"></div>
-          <div><label>Bonus défaut (FC) :</label><input type="number" id="cfgBonusDefaut" value="10000" step="500" oninput="appliquerConfigRegles()"></div>
-          <div><label>% Commission défaut :</label><input type="number" id="cfgPctDefaut" value="15" min="0" max="100" oninput="appliquerConfigRegles()"></div>
-          <div><label>% Prime 1 (Dépôts) défaut :</label><input type="number" id="cfgPctDepotDefaut" value="10" min="0" max="100" oninput="appliquerConfigRegles()"></div>
-          <div><label>Nom rubrique Prime 1 :</label><input type="text" id="cfgLabelDepot" value="Prime dépôts" oninput="appliquerConfigRegles()"></div>
-          <div><label>Nom rubrique Bonus :</label><input type="text" id="cfgLabelBonus" value="Bonus rigueur" oninput="appliquerConfigRegles()"></div>
-          <div><label>Nom rubrique Déductions :</label><input type="text" id="cfgLabelRetenues" value="Retenues / Écarts caisse" oninput="appliquerConfigRegles()"></div>
+      <!-- Panneau modifiable des règles et libellés -->
+      <div id="panneauConfigRegles" style="display: none; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 6px; padding: 10px; margin-bottom: 14px; font-size: 12px; color: #134e4a;">
+        <div style="font-weight: bold; margin-bottom: 8px; font-size: 13px;">🛠️ Paramètres généraux &amp; libellés modifiables :</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <label style="font-weight: bold;">Salaire base (FC) :</label>
+            <input type="number" id="cfgBaseMensuelle" value="120000" step="1000" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">Jours de référence :</label>
+            <input type="number" id="cfgJoursRef" value="26" min="1" max="31" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">Bonus défaut (FC) :</label>
+            <input type="number" id="cfgBonusDefaut" value="10000" step="500" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">% Commission défaut :</label>
+            <input type="number" id="cfgPctDefaut" value="15" min="0" max="100" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">% Prime 1 (Dépôts) défaut :</label>
+            <input type="number" id="cfgPctDepotDefaut" value="10" min="0" max="100" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">Nom rubrique Prime 1 :</label>
+            <input type="text" id="cfgLabelDepot" value="Prime dépôts" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">Nom rubrique Bonus :</label>
+            <input type="text" id="cfgLabelBonus" value="Bonus rigueur" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold;">Nom rubrique Déductions :</label>
+            <input type="text" id="cfgLabelRetenues" value="Retenues / Écarts caisse" oninput="appliquerConfigRegles()"
+              style="width: 100%; padding: 5px; margin-top: 2px; border: 1px solid #5eead4; border-radius: 4px; box-sizing: border-box;">
+          </div>
         </div>
-        <div style="margin-top:8px;display:flex;justify-content:flex-end;">
-          <button type="button" class="rtk-paie-inv-btn" onclick="restaurerReglesUsine()"
-            style="background:#ccfbf1;color:#115e59;border:1px solid #5eead4;">↩ Valeurs par défaut</button>
+        <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
+          <button type="button" onclick="restaurerReglesUsine()"
+            style="padding: 5px 9px; background: #ccfbf1; color: #115e59; border: 1px solid #5eead4; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">
+            ↩ Valeurs par défaut
+          </button>
         </div>
       </div>
 
-      <div id="rappelReglesRTK" style="background:#f8fafc;border-left:4px solid #1e3a8a;padding:9px 10px;border-radius:6px;font-size:12px;color:#334155;margin-bottom:12px;">
+      <!-- 1. Rappel des règles -->
+      <div id="rappelReglesRTK" style="background: #f8fafc; border-left: 4px solid #1e3a8a; padding: 10px; border-radius: 4px; font-size: 13px; color: #334155; margin-bottom: 14px;">
         <strong>Règles Cabine RTK :</strong><br>
         • <strong>Base :</strong> <span id="txtRegleBase">120 000 FC</span> (sur <span id="txtRegleJours">26</span> jours = <span id="txtRegleJour">4 615 FC</span>/jour).<br>
         • <strong>Absences :</strong> Jours absents déduits + perte du bonus si absence injustifiée.<br>
         • <strong>Avantages :</strong> Prime dimanche + % commissions + % <span id="txtRegleDepot">prime dépôts</span> + <span id="txtRegleBonus">bonus rigueur</span>.
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;">
-        <div style="grid-column:span 2;">
-          <label style="color:#1e293b;">Nom de l'employé :</label>
-          <input type="text" id="paieNom" placeholder="Ex: Alain">
-        </div>
+      <!-- 2. Simulateur / Calculateur de paie -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;">
         <div>
-          <label style="color:#1e293b;">Jours présents (sur <span id="lblJoursRef">26</span>) :</label>
-          <input type="number" id="paieJoursPresents" value="26" min="0" max="31" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Nom de l'employé :</label>
+          <input type="text" id="paieNom" placeholder="Ex: Alain" style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label style="color:#dc2626;">Absences injustifiées :</label>
-          <input type="number" id="paieAbsences" value="0" min="0" max="31" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Période / Mois du bulletin :</label>
+          <input type="text" id="paiePeriode" placeholder="Ex: Décembre 2026" style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label style="color:#1e293b;">Dimanches travaillés :</label>
-          <input type="number" id="paieDimanches" value="0" min="0" max="5" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Jours présents (sur <span id="lblJoursRef">26</span>) :</label>
+          <input type="number" id="paieJoursPresents" value="26" min="0" max="31" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label style="color:#1e293b;">Prime / dimanche (FC) :</label>
-          <input type="number" id="paieTauxDimanche" value="4000" step="500" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #dc2626;">Absences injustifiées :</label>
+          <input type="number" id="paieAbsences" value="0" min="0" max="31" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #fca5a5; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label style="color:#1e293b;">Commissions générées (FC) :</label>
-          <input type="number" id="paieCommissionsTotal" value="0" step="1000" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Dimanches travaillés :</label>
+          <input type="number" id="paieDimanches" value="0" min="0" max="5" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label style="color:#1e293b;">Part commissions (%) :</label>
-          <input type="number" id="paiePctCommission" value="15" min="0" max="100" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Prime / dimanche (FC) :</label>
+          <input type="number" id="paieTauxDimanche" value="4000" step="500" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label id="lblInputDepot" style="color:#1e293b;">Base Prime dépôts (FC) :</label>
-          <input type="number" id="paieDepotTotal" value="0" step="1000" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Commissions générées (FC) :</label>
+          <input type="number" id="paieCommissionsTotal" value="0" step="1000" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label id="lblInputPctDepot" style="color:#1e293b;">Part Prime dépôts (%) :</label>
-          <input type="number" id="paiePctDepot" value="10" min="0" max="100" oninput="calculerPaieRTK()">
+          <label style="font-weight: bold; color: #1e293b;">Part commissions (%) :</label>
+          <input type="number" id="paiePctCommission" value="15" min="0" max="100" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label id="lblInputBonus" style="color:#1e293b;">Bonus rigueur (FC) :</label>
-          <input type="number" id="paieBonus" value="10000" step="1000" oninput="calculerPaieRTK()">
+          <label id="lblInputDepot" style="font-weight: bold; color: #1e293b;">Base Prime dépôts (FC) :</label>
+          <input type="number" id="paieDepotTotal" value="0" step="1000" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
         </div>
+
         <div>
-          <label id="lblInputRetenues" style="color:#dc2626;">Retenues / Écarts (FC) :</label>
-          <input type="number" id="paieRetenues" value="0" step="500" oninput="calculerPaieRTK()">
+          <label id="lblInputPctDepot" style="font-weight: bold; color: #1e293b;">Part Prime dépôts (%) :</label>
+          <input type="number" id="paiePctDepot" value="10" min="0" max="100" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div>
+          <label id="lblInputBonus" style="font-weight: bold; color: #1e293b;">Bonus rigueur (FC) :</label>
+          <input type="number" id="paieBonus" value="10000" step="1000" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box;">
+        </div>
+
+        <div>
+          <label id="lblInputRetenues" style="font-weight: bold; color: #dc2626;">Retenues / Écarts (FC) :</label>
+          <input type="number" id="paieRetenues" value="0" step="500" oninput="calculerPaieRTK()"
+            style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #fca5a5; border-radius: 5px; box-sizing: border-box;">
         </div>
       </div>
 
-      <div style="margin-top:12px;background:#f1f5f9;padding:11px;border-radius:10px;font-size:12.5px;color:#0f172a;">
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Salaire de base acquis :</span><strong id="resBase">120 000 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Avantage dimanche :</span><strong id="resDimanche">0 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Part sur commissions :</span><strong id="resCommission">0 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span id="resLblDepot">Prime dépôts :</span><strong id="resDepot">0 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span id="resLblBonus">Bonus rigueur :</span><strong id="resBonus">10 000 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:8px;color:#dc2626;"><span id="resLblRetenues">Retenues / Écarts caisse :</span><strong id="resRetenues">- 0 FC</strong></div>
-        <div style="border-top:2px solid #cbd5e1;padding-top:8px;display:flex;justify-content:space-between;font-size:15px;color:#1e3a8a;">
-          <strong>NET À PAYER :</strong><strong id="resNet">130 000 FC</strong>
+      <!-- 3. Résultat détaillé -->
+      <div style="margin-top: 15px; background: #f1f5f9; padding: 12px; border-radius: 8px; font-size: 13px; color: #0f172a;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span>Salaire de base acquis :</span>
+          <strong id="resBase">120 000 FC</strong>
         </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span>Avantage dimanche :</span>
+          <strong id="resDimanche">0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span>Part sur commissions :</span>
+          <strong id="resCommission">0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span id="resLblDepot">Prime dépôts :</span>
+          <strong id="resDepot">0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+          <span id="resLblBonus">Bonus rigueur :</span>
+          <strong id="resBonus">10 000 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color: #dc2626;">
+          <span id="resLblRetenues">Retenues / Écarts caisse :</span>
+          <strong id="resRetenues">- 0 FC</strong>
+        </div>
+        <div style="border-top: 2px solid #cbd5e1; padding-top: 8px; display: flex; justify-content: space-between; font-size: 16px; color: #1e3a8a;">
+          <strong>NET À PAYER :</strong>
+          <strong id="resNet">130 000 FC</strong>
+        </div>
+
+        <!-- Bouton pour envoyer directement cette paie dans l'inventaire mensuel -->
         <button type="button" onclick="ajouterPaieAInventaire()"
-          style="width:100%;margin-top:10px;padding:9px;background:#047857;color:#ffffff;border:none;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;">
+          style="width: 100%; margin-top: 10px; padding: 9px; background: #047857; color: #ffffff; border: none; border-radius: 6px; font-size: 13px; font-weight: bold; cursor: pointer;">
           ➕ Enregistrer cette paie dans l'inventaire du mois
         </button>
-        <div id="msgActionPaie" style="margin-top:6px;font-size:11.5px;color:#0f766e;font-weight:700;min-height:14px;"></div>
+
+        <div id="msgActionPaie" style="margin-top: 8px; font-size: 12px; color: #0f766e; min-height: 16px;"></div>
+      </div>
+
+      <!-- 4. Registre Permanent des Bulletins de Paie -->
+      <div style="margin-top: 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px; font-size: 12px; color: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+          <strong style="color: #1e3a8a; font-size: 13px;">🗂️ Registre Preuve Bulletins (<span id="nbBulletinsArchives">0</span>)</strong>
+          <span style="font-size: 11px; color: #1e40af; font-weight: bold;">Archivage automatique</span>
+        </div>
+        <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+          <input type="text" id="filtreRechercheBulletin" placeholder="Filtrer par employé ou mois/année..." oninput="afficherRegistreBulletins()"
+            style="margin: 0; padding: 6px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #93c5fd;">
+          <button type="button" onclick="archiverBulletinActuelSeul()"
+            style="width: auto; padding: 6px 10px; font-size: 11.5px; border-radius: 6px; background: #1e3a8a; white-space: nowrap;">
+            💾 Archiver Preuve
+          </button>
+        </div>
+        <div id="listeBulletinsArchives" style="max-height: 220px; overflow-y: auto;"></div>
       </div>
     </div>
 
-    <!-- 2. INVENTAIRE & BILAN MENSUEL COLLÉ DIRECTEMENT DESSOUS -->
-    <button type="button" onclick="demanderOuvertureSectionPaie('INVENTAIRE')" id="btnToggleInventaire"
-      style="width:100%;padding:12px 14px;background:#065f46;color:#ffffff;border:none;border-radius:0 0 12px 12px;font-size:14px;font-weight:800;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.22);">
-      <span>🔐 📊 Inventaire &amp; Bilan Mensuel Cabine</span>
-      <span id="invChevron">🔒 Code requis</span>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 2 : INVENTAIRE & BILAN MENSUEL DE LA CABINE       -->
+    <!-- ========================================================= -->
+    <button type="button" onclick="toggleInventaireCabine()" id="btnToggleInventaire"
+      style="width: 100%; margin-top: 10px; padding: 12px 15px; background: #065f46; color: #ffffff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+      <span>📊 Inventaire &amp; Bilan Mensuel Cabine</span>
+      <span id="invChevron">▼ Ouvrir</span>
     </button>
 
-    <div id="contenuInventaireCabine" style="display:none;background:#ffffff;border:1px solid #cbd5e1;border-top:none;border-radius:0 0 12px 12px;padding:12px;">
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-        <button type="button" class="rtk-paie-inv-btn" onclick="ouvrirModalModifierCodeCoffre()" style="flex:1;min-width:110px;background:#7c3aed;color:#ffffff;">🔑 Changer Code</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="verrouillerSectionsCoffre()" style="flex:1;min-width:95px;background:#fef3c7;color:#92400e;">🔒 Verrouiller</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="copierBilanMensuel()" style="flex:1;min-width:100px;background:#047857;color:#ffffff;">📋 Copier Bilan</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="imprimerBilanMensuel()" style="flex:1;min-width:100px;background:#334155;color:#ffffff;">🖨️ Imprimer</button>
-        <button type="button" class="rtk-paie-inv-btn" onclick="reinitialiserInventaireMois()" style="flex:1;min-width:100px;background:#fee2e2;color:#991b1b;">🗑️ Nouveau Mois</button>
+    <div id="contenuInventaireCabine" style="display: none; background: #ffffff; border: 1px solid #cbd5e1; border-top: none; border-radius: 0 0 8px 8px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+
+      <!-- Boutons d'action Inventaire -->
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+        <button type="button" onclick="copierBilanMensuel()"
+          style="flex: 1; min-width: 120px; padding: 8px 10px; background: #047857; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          📋 Copier Bilan
+        </button>
+        <button type="button" onclick="imprimerBilanMensuel()"
+          style="flex: 1; min-width: 120px; padding: 8px 10px; background: #334155; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          🖨️ Imprimer Bilan
+        </button>
+        <button type="button" onclick="reinitialiserInventaireMois()"
+          style="flex: 1; min-width: 110px; padding: 8px 10px; background: #fee2e2; color: #991b1b; border: none; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+          🗑️ Nouveau Mois
+        </button>
       </div>
 
-      <div style="margin-bottom:10px;">
-        <label style="color:#1e293b;">Mois / Période d'inventaire :</label>
-        <input type="text" id="invMois" placeholder="Ex: Décembre 2026" oninput="sauvegarderEtCalculerInventaire()">
+      <!-- Période / Mois concerné -->
+      <div style="margin-bottom: 12px;">
+        <label style="font-weight: bold; font-size: 13px; color: #1e293b;">Mois / Période d'inventaire :</label>
+        <input type="text" id="invMois" placeholder="Ex: Décembre 2026" oninput="sauvegarderEtCalculerInventaire()"
+          style="width: 100%; padding: 7px; margin-top: 3px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; font-size: 13px;">
       </div>
 
-      <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;margin-bottom:10px;">
-        <div style="font-weight:800;font-size:12.5px;color:#166534;margin-bottom:6px;">1. Suivi du Capital &amp; Caisse (FC)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div><label>Capital début du mois :</label><input type="number" id="invCapitalDebut" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#86efac"></div>
-          <div><label>Cash physique fin mois :</label><input type="number" id="invCashFin" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#86efac"></div>
-          <div><label>Solde Virtuel / Float fin :</label><input type="number" id="invFloatFin" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#86efac"></div>
-          <div><label>Stock Unités / Cartes :</label><input type="number" id="invStockUnites" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#86efac"></div>
+      <!-- Bloc A : État du capital / fonds de caisse (pour contrôle de marche) -->
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+        <div style="font-weight: bold; font-size: 13px; color: #166534; margin-bottom: 8px;">1. Suivi du Capital &amp; Caisse (FC)</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Capital début du mois :</label>
+            <input type="number" id="invCapitalDebut" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #86efac; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Cash physique fin mois :</label>
+            <input type="number" id="invCashFin" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #86efac; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Solde Virtuel / Float fin :</label>
+            <input type="number" id="invFloatFin" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #86efac; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Stock Unités / Cartes :</label>
+            <input type="number" id="invStockUnites" value="0" step="5000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #86efac; border-radius: 4px; box-sizing: border-box;">
+          </div>
         </div>
-        <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #86efac;display:flex;justify-content:space-between;font-size:12px;color:#14532d;">
-          <span>Total Avoirs Cabine (Cash + Float + Stock) :</span><strong id="resInvTotalAvoirs">0 FC</strong>
+        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #86efac; display: flex; justify-content: space-between; font-size: 12px; color: #14532d;">
+          <span>Total Avoirs Cabine (Cash + Float + Stock) :</span>
+          <strong id="resInvTotalAvoirs">0 FC</strong>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#14532d;margin-top:3px;">
-          <span>Variation du capital (Fin - Début) :</span><strong id="resInvVariationCapital">0 FC</strong>
-        </div>
-      </div>
-
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px;margin-bottom:10px;">
-        <div style="font-weight:800;font-size:12.5px;color:#1e40af;margin-bottom:6px;">2. Gains &amp; Recettes du Mois (FC)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div><label>Commissions Mobile Money :</label><input type="number" id="invGainMobileMoney" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#93c5fd"></div>
-          <div><label>Bénéfice vente unités/crédit :</label><input type="number" id="invGainUnites" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#93c5fd"></div>
-          <div style="grid-column:span 2;"><label>Autres revenus / bonus opérateurs (FC) :</label><input type="number" id="invAutresRevenus" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#93c5fd"></div>
-        </div>
-        <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #93c5fd;display:flex;justify-content:space-between;font-size:12.5px;color:#1e3a8a;">
-          <span>Total Gains Bruts Cabine :</span><strong id="resInvTotalGains">0 FC</strong>
-        </div>
-      </div>
-
-      <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px;margin-bottom:10px;">
-        <div style="font-weight:800;font-size:12.5px;color:#991b1b;margin-bottom:6px;">3. Salaires Employés &amp; Charges Cabine</div>
-        <div id="listePaiesEnregistrees" style="margin-bottom:8px;font-size:12px;color:#334155;">
-          <em style="color:#64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez un montant manuel ci-dessous.</em>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div><label>Autres salaires manuels (FC) :</label><input type="number" id="invSalairesManuels" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#fca5a5"></div>
-          <div><label>Loyer / Courant / Frais (FC) :</label><input type="number" id="invChargesFixes" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#fca5a5"></div>
-          <div style="grid-column:span 2;"><label>Pertes / Manquants non récupérés (FC) :</label><input type="number" id="invPertesDiverses" value="0" step="500" oninput="sauvegarderEtCalculerInventaire()" style="border-color:#fca5a5"></div>
-        </div>
-        <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #fca5a5;display:flex;justify-content:space-between;font-size:12px;color:#7f1d1d;">
-          <span>Total Masse Salariale (<span id="resInvNbEmployes">0</span> emp.) :</span><strong id="resInvTotalSalaires">0 FC</strong>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:12px;color:#7f1d1d;margin-top:3px;">
-          <span>Total Dépenses (Salaires + Charges) :</span><strong id="resInvTotalDepenses">0 FC</strong>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #14532d; margin-top: 3px;">
+          <span>Variation du capital (Fin - Début) :</span>
+          <strong id="resInvVariationCapital">0 FC</strong>
         </div>
       </div>
 
-      <div id="carteResultatNetCabine" style="background:#ecfdf5;border:2px solid #059669;border-radius:10px;padding:11px;color:#064e3b;">
-        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;"><span>Gains bruts générés :</span><strong id="bilanGainsBruts">0 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;color:#b91c1c;"><span>- Paie totale des employés :</span><strong id="bilanTotalSalaires">- 0 FC</strong></div>
-        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px;color:#b91c1c;"><span>- Charges &amp; frais cabine :</span><strong id="bilanTotalCharges">- 0 FC</strong></div>
-        <div style="border-top:2px solid #059669;padding-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:15px;">
-          <strong>MON BÉNÉFICE NET :</strong><strong id="bilanBeneficeNet" style="font-size:17px;">0 FC</strong>
+      <!-- Bloc B : Recettes & Gains bruts générés dans le mois -->
+      <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+        <div style="font-weight: bold; font-size: 13px; color: #1e40af; margin-bottom: 8px;">2. Gains &amp; Recettes du Mois (FC)</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Commissions Mobile Money :</label>
+            <input type="number" id="invGainMobileMoney" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #93c5fd; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Bénéfice vente unités/crédit :</label>
+            <input type="number" id="invGainUnites" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #93c5fd; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div style="grid-column: span 2;">
+            <label style="font-weight: bold; color: #1e293b;">Autres revenus / bonus opérateurs (FC) :</label>
+            <input type="number" id="invAutresRevenus" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #93c5fd; border-radius: 4px; box-sizing: border-box;">
+          </div>
         </div>
-        <div id="bilanStatutTexte" style="margin-top:6px;font-size:11.5px;font-weight:800;">✅ Cabine rentable ce mois-ci.</div>
-        <div id="msgActionInventaire" style="margin-top:6px;font-size:11.5px;color:#0f766e;font-weight:700;min-height:14px;"></div>
+        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #93c5fd; display: flex; justify-content: space-between; font-size: 13px; color: #1e3a8a;">
+          <span>Total Gains Bruts Cabine :</span>
+          <strong id="resInvTotalGains">0 FC</strong>
+        </div>
       </div>
+
+      <!-- Bloc C : Salaires des employés & Charges du mois -->
+      <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; margin-bottom: 12px;">
+        <div style="font-weight: bold; font-size: 13px; color: #991b1b; margin-bottom: 8px;">3. Salaires Employés &amp; Charges Cabine</div>
+
+        <!-- Liste des employés enregistrés depuis la paie -->
+        <div id="listePaiesEnregistrees" style="margin-bottom: 8px; font-size: 12px; color: #334155;">
+          <em style="color: #64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez le total manuel ci-dessous.</em>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px;">
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Autres salaires manuels (FC) :</label>
+            <input type="number" id="invSalairesManuels" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #fca5a5; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div>
+            <label style="font-weight: bold; color: #1e293b;">Loyer / Courant / Frais (FC) :</label>
+            <input type="number" id="invChargesFixes" value="0" step="1000" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #fca5a5; border-radius: 4px; box-sizing: border-box;">
+          </div>
+          <div style="grid-column: span 2;">
+            <label style="font-weight: bold; color: #1e293b;">Pertes / Manquants non récupérés (FC) :</label>
+            <input type="number" id="invPertesDiverses" value="0" step="500" oninput="sauvegarderEtCalculerInventaire()"
+              style="width: 100%; padding: 6px; margin-top: 2px; border: 1px solid #fca5a5; border-radius: 4px; box-sizing: border-box;">
+          </div>
+        </div>
+
+        <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed #fca5a5; display: flex; justify-content: space-between; font-size: 12px; color: #7f1d1d;">
+          <span>Total Masse Salariale (<span id="resInvNbEmployes">0</span> emp.) :</span>
+          <strong id="resInvTotalSalaires">0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #7f1d1d; margin-top: 3px;">
+          <span>Total Dépenses (Salaires + Charges) :</span>
+          <strong id="resInvTotalDepenses">0 FC</strong>
+        </div>
+      </div>
+
+      <!-- Bloc D : Résultat Net Final (Ce que vous gagnez réellement) -->
+      <div id="carteResultatNetCabine" style="background: #ecfdf5; border: 2px solid #059669; border-radius: 8px; padding: 12px; color: #064e3b;">
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+          <span>Gains bruts générés :</span>
+          <strong id="bilanGainsBruts">0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: #b91c1c;">
+          <span>- Paie totale des employés :</span>
+          <strong id="bilanTotalSalaires">- 0 FC</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: #b91c1c;">
+          <span>- Charges &amp; frais cabine :</span>
+          <strong id="bilanTotalCharges">- 0 FC</strong>
+        </div>
+        <div style="border-top: 2px solid #059669; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 16px;">
+          <strong>MON BÉNÉFICE NET :</strong>
+          <strong id="bilanBeneficeNet" style="font-size: 18px;">0 FC</strong>
+        </div>
+        <div id="bilanStatutTexte" style="margin-top: 6px; font-size: 12px; font-weight: bold;">
+          ✅ Cabine rentable ce mois-ci.
+        </div>
+        <div id="msgActionInventaire" style="margin-top: 6px; font-size: 12px; color: #0f766e; min-height: 15px;"></div>
+      </div>
+
     </div>
   </div>
 
@@ -843,32 +1029,6 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
 </nav>
 
 <!-- MODALES -->
-<div class="modal" id="modalCodeCoffre">
-  <div class="modal-box">
-    <div class="modal-head"><h3>🔐 Code d'accès Paie &amp; Inventaire</h3><button class="btn-close" onclick="fermerModal('modalCodeCoffre')">✕</button></div>
-    <p id="descModalCodeCoffre" style="font-size:13px;color:var(--muted);margin:0 0 10px">Saisis ton code dédié (modifiable) pour ouvrir cette section confidentielle.</p>
-    <input type="hidden" id="cibleOuvertureCoffre" value="">
-    <label>Code d'accès (4 chiffres)</label>
-    <input id="inputCodeCoffre" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter')validerCodeCoffre()">
-    <button class="btn-green" onclick="validerCodeCoffre()">🔓 Déverrouiller et ouvrir</button>
-    <button type="button" class="btn-soft" style="margin-top:8px" onclick="fermerModal('modalCodeCoffre');ouvrirModalModifierCodeCoffre()">🔑 Modifier ce code d'accès</button>
-  </div>
-</div>
-
-<div class="modal" id="modalModifierCodeCoffre">
-  <div class="modal-box">
-    <div class="modal-head"><h3>🔑 Modifier le Code Paie &amp; Inventaire</h3><button class="btn-close" onclick="fermerModal('modalModifierCodeCoffre')">✕</button></div>
-    <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Ce code est indépendant de ton code de connexion patron et sert uniquement à protéger la Paie et l'Inventaire mensuel.</p>
-    <label>Code actuel (4 chiffres)</label>
-    <input id="codeCoffreActuel" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
-    <label>Nouveau code (4 chiffres)</label>
-    <input id="nouveauCodeCoffre" type="password" inputmode="numeric" maxlength="4" placeholder="Ex: 4567">
-    <label>Confirmer le nouveau code (4 chiffres)</label>
-    <input id="confirmerCodeCoffre" type="password" inputmode="numeric" maxlength="4" placeholder="Ex: 4567">
-    <button class="btn-green" onclick="enregistrerNouveauCodeCoffre()">💾 Enregistrer le nouveau code</button>
-  </div>
-</div>
-
 <div class="modal" id="modalStock">
   <div class="modal-box">
     <div class="modal-head"><h3>📦 Ajuster Stock ou Caisse</h3><button class="btn-close" onclick="fermerModal('modalStock')">✕</button></div>
@@ -1207,6 +1367,10 @@ function construireEtatComplet(){
     sacs[e.code] = chargerSac(e.code);
     sacsEchec[e.code] = chargerSacEchec(e.code);
   });
+  var archivesBulletins = [];
+  try {
+    archivesBulletins = JSON.parse(_origSetItem ? (localStorage.getItem('rtk_bulletins_archives_v1') || '[]') : '[]');
+  } catch(e){}
   return {
     employes: employes,
     forfaitsConfig: forfaitsConfig,
@@ -1224,7 +1388,8 @@ function construireEtatComplet(){
     remarquesEquipe: remarquesEquipe,
     relevesStockFinJournee: relevesStockFinJournee,
     cloturesEquipe: cloturesEquipe,
-    deblocagesUrgenceJour: deblocagesUrgenceJour
+    deblocagesUrgenceJour: deblocagesUrgenceJour,
+    bulletinsArchives: archivesBulletins
   };
 }
 
@@ -1350,6 +1515,12 @@ function appliquerEtatDepuisCloud(data){
     }
     if(Array.isArray(data.cloturesEquipe)){ cloturesEquipe = data.cloturesEquipe; _origSetItem('rtk_clotures_equipe', JSON.stringify(cloturesEquipe)); }
     if(data.deblocagesUrgenceJour){ deblocagesUrgenceJour = data.deblocagesUrgenceJour; _origSetItem('rtk_deblocages_urgence', JSON.stringify(deblocagesUrgenceJour)); }
+    if(Array.isArray(data.bulletinsArchives)){
+      var locBull = JSON.parse(_origSetItem ? (localStorage.getItem('rtk_bulletins_archives_v1') || '[]') : '[]');
+      var fusionBull = fusionnerListesParId(data.bulletinsArchives, locBull);
+      _origSetItem('rtk_bulletins_archives_v1', JSON.stringify(fusionBull));
+      if(typeof afficherRegistreBulletins === 'function') afficherRegistreBulletins();
+    }
     if(data.updatedAt) derniereMajCloud = data.updatedAt;
     if(getUser()){
       var emp = trouverEmploye(getUser());
@@ -1369,7 +1540,6 @@ function entrer(){
   if(emp.actif === false){ jouerTonalite('erreur'); alert('⛔ Compte désactivé par le Patron RYCKIEL.'); return; }
   sessionStorage.setItem('rtk_user', emp.nom);
   sessionStorage.setItem('rtk_code', emp.code);
-  verrouillerSectionsCoffre(true);
   document.getElementById('login').style.display = 'none';
   document.getElementById('nomUser').value = '';
   document.getElementById('codeSecret').value = '';
@@ -1379,7 +1549,6 @@ function entrer(){
 }
 
 function verrouiller(){
-  verrouillerSectionsCoffre(true);
   sessionStorage.removeItem('rtk_user');
   sessionStorage.removeItem('rtk_code');
   document.getElementById('login').style.display = 'flex';
@@ -2174,593 +2343,6 @@ function cloturerJourneeEquipe(){
   notifier('🔒 Journée clôturée');
 }
 
-/* ========================================================= */
-/* GRILLE SALARIALE, PAIE & INVENTAIRE MENSUEL (PATRON + CODE) */
-/* ========================================================= */
-var CLE_CONFIG_PAIE_RTK = 'rtk_paie_config_v2';
-var CLE_INVENTAIRE_RTK = 'rtk_inventaire_mois_v1';
-var CLE_CODE_COFFRE_RTK = 'rtk_code_coffre_paie_inv';
-var coffreCoffreDebloque = false;
-var listePaiesMois = [];
-
-function getCodeCoffrePaieInv(){
-  try {
-    var c = localStorage.getItem(CLE_CODE_COFFRE_RTK);
-    if(c && /^\d{4}$/.test(c)) return c;
-  } catch(e){}
-  return '7777';
-}
-
-function setCodeCoffrePaieInv(nouveauCode){
-  try { _origSetItem(CLE_CODE_COFFRE_RTK, String(nouveauCode)); } catch(e){}
-}
-
-function verrouillerSectionsCoffre(silencieux){
-  coffreCoffreDebloque = false;
-  var cPaie = document.getElementById('contenuGrillePaie');
-  var cInv = document.getElementById('contenuInventaireCabine');
-  var chPaie = document.getElementById('paieChevron');
-  var chInv = document.getElementById('invChevron');
-  var bPaie = document.getElementById('btnTogglePaie');
-  var bInv = document.getElementById('btnToggleInventaire');
-  if(cPaie) cPaie.style.display = 'none';
-  if(cInv) cInv.style.display = 'none';
-  if(chPaie) chPaie.textContent = '🔒 Code requis';
-  if(chInv) chInv.textContent = '🔒 Code requis';
-  if(bPaie) bPaie.style.borderRadius = '12px 12px 0 0';
-  if(bInv) bInv.style.borderRadius = '0 0 12px 12px';
-  if(!silencieux) notifier('🔒 Paie & Inventaire verrouillés');
-}
-
-function demanderOuvertureSectionPaie(cibleSection){
-  if(!isPatron()){
-    jouerTonalite('erreur');
-    alert('⛔ Réservé au compte patron RYCKIEL.');
-    return;
-  }
-  var estDejaOuvert = (cibleSection === 'PAIE')
-    ? (document.getElementById('contenuGrillePaie').style.display === 'block')
-    : (document.getElementById('contenuInventaireCabine').style.display === 'block');
-
-  if(coffreCoffreDebloque && estDejaOuvert){
-    fermerUneSectionCoffre(cibleSection);
-    return;
-  }
-  if(coffreCoffreDebloque && !estDejaOuvert){
-    ouvrirUneSectionCoffre(cibleSection);
-    return;
-  }
-
-  document.getElementById('cibleOuvertureCoffre').value = cibleSection;
-  document.getElementById('inputCodeCoffre').value = '';
-  document.getElementById('descModalCodeCoffre').textContent = 'Saisis ton code d\'accès dédié (modifiable) pour ouvrir la section ' + (cibleSection === 'PAIE' ? 'Grille Salariale & Paie' : 'Inventaire & Bilan Mensuel') + '.';
-  ouvrirModal('modalCodeCoffre');
-  setTimeout(function(){ var el = document.getElementById('inputCodeCoffre'); if(el) el.focus(); }, 80);
-}
-
-function validerCodeCoffre(){
-  if(!isPatron()) return;
-  var saisi = document.getElementById('inputCodeCoffre').value.trim();
-  if(saisi !== getCodeCoffrePaieInv()){
-    jouerTonalite('erreur');
-    alert('❌ Code d\'accès incorrect.');
-    return;
-  }
-  coffreCoffreDebloque = true;
-  var cible = document.getElementById('cibleOuvertureCoffre').value || 'PAIE';
-  fermerModal('modalCodeCoffre');
-  jouerTonalite('stock');
-  ouvrirUneSectionCoffre(cible);
-  notifier('🔓 Accès autorisé');
-}
-
-function ouvrirUneSectionCoffre(cible){
-  var cPaie = document.getElementById('contenuGrillePaie');
-  var cInv = document.getElementById('contenuInventaireCabine');
-  var chPaie = document.getElementById('paieChevron');
-  var chInv = document.getElementById('invChevron');
-  var bPaie = document.getElementById('btnTogglePaie');
-  var bInv = document.getElementById('btnToggleInventaire');
-
-  if(cible === 'PAIE'){
-    cPaie.style.display = 'block';
-    chPaie.textContent = '▲ Fermer';
-    bPaie.style.borderRadius = '12px 12px 0 0';
-    chargerConfigRegles();
-    calculerPaieRTK();
-  } else {
-    cInv.style.display = 'block';
-    chInv.textContent = '▲ Fermer';
-    bInv.style.borderRadius = '0';
-    if(cPaie.style.display !== 'block') bPaie.style.borderRadius = '12px 12px 0 0';
-    chargerInventaireMois();
-  }
-}
-
-function fermerUneSectionCoffre(cible){
-  var cPaie = document.getElementById('contenuGrillePaie');
-  var cInv = document.getElementById('contenuInventaireCabine');
-  var chPaie = document.getElementById('paieChevron');
-  var chInv = document.getElementById('invChevron');
-  var bPaie = document.getElementById('btnTogglePaie');
-  var bInv = document.getElementById('btnToggleInventaire');
-
-  if(cible === 'PAIE'){
-    cPaie.style.display = 'none';
-    chPaie.textContent = '▼ Ouvrir';
-    bPaie.style.borderRadius = (cInv.style.display === 'block') ? '12px 12px 0 0' : '12px 12px 0 0';
-  } else {
-    cInv.style.display = 'none';
-    chInv.textContent = '▼ Ouvrir';
-    bInv.style.borderRadius = '0 0 12px 12px';
-  }
-}
-
-function ouvrirModalModifierCodeCoffre(){
-  if(!isPatron()) return;
-  document.getElementById('codeCoffreActuel').value = '';
-  document.getElementById('nouveauCodeCoffre').value = '';
-  document.getElementById('confirmerCodeCoffre').value = '';
-  ouvrirModal('modalModifierCodeCoffre');
-}
-
-function enregistrerNouveauCodeCoffre(){
-  if(!isPatron()) return;
-  var actuel = document.getElementById('codeCoffreActuel').value.trim();
-  var nouv = document.getElementById('nouveauCodeCoffre').value.trim();
-  var conf = document.getElementById('confirmerCodeCoffre').value.trim();
-
-  if(actuel !== getCodeCoffrePaieInv()){
-    jouerTonalite('erreur');
-    alert('❌ Le code actuel est incorrect.');
-    return;
-  }
-  if(!/^\d{4}$/.test(nouv)){
-    jouerTonalite('erreur');
-    alert('❌ Le nouveau code doit contenir exactement 4 chiffres.');
-    return;
-  }
-  if(nouv !== conf){
-    jouerTonalite('erreur');
-    alert('❌ La confirmation ne correspond pas au nouveau code.');
-    return;
-  }
-
-  setCodeCoffrePaieInv(nouv);
-  coffreCoffreDebloque = true;
-  fermerModal('modalModifierCodeCoffre');
-  jouerTonalite('stock');
-  notifier('✅ Nouveau code Paie & Inventaire enregistré');
-}
-
-function toggleConfigRegles(){
-  var panneau = document.getElementById('panneauConfigRegles');
-  panneau.style.display = (panneau.style.display === 'none' || panneau.style.display === '') ? 'block' : 'none';
-}
-
-function formatFC(montant){
-  return Math.round(montant).toLocaleString('fr-FR') + ' FC';
-}
-
-function getConfigValeurs(){
-  return {
-    baseMensuelle: parseFloat(document.getElementById('cfgBaseMensuelle').value) || 120000,
-    joursRef: Math.max(1, parseFloat(document.getElementById('cfgJoursRef').value) || 26),
-    bonusDefaut: parseFloat(document.getElementById('cfgBonusDefaut').value) || 0,
-    pctDefaut: parseFloat(document.getElementById('cfgPctDefaut').value) || 0,
-    pctDepotDefaut: parseFloat(document.getElementById('cfgPctDepotDefaut').value) || 0,
-    labelDepot: (document.getElementById('cfgLabelDepot').value || 'Prime dépôts').trim(),
-    labelBonus: (document.getElementById('cfgLabelBonus').value || 'Bonus rigueur').trim(),
-    labelRetenues: (document.getElementById('cfgLabelRetenues').value || 'Retenues / Écarts caisse').trim()
-  };
-}
-
-function appliquerConfigRegles(mettreAJourChamps){
-  var cfg = getConfigValeurs();
-  try { _origSetItem(CLE_CONFIG_PAIE_RTK, JSON.stringify(cfg)); } catch(e){}
-
-  var tauxJour = cfg.baseMensuelle / cfg.joursRef;
-  document.getElementById('txtRegleBase').textContent = formatFC(cfg.baseMensuelle);
-  document.getElementById('txtRegleJours').textContent = cfg.joursRef;
-  document.getElementById('txtRegleJour').textContent = formatFC(tauxJour);
-  document.getElementById('txtRegleDepot').textContent = cfg.labelDepot.toLowerCase();
-  document.getElementById('txtRegleBonus').textContent = cfg.labelBonus.toLowerCase();
-  document.getElementById('lblJoursRef').textContent = cfg.joursRef;
-
-  document.getElementById('lblInputDepot').textContent = 'Base ' + cfg.labelDepot + ' (FC) :';
-  document.getElementById('lblInputPctDepot').textContent = 'Part ' + cfg.labelDepot + ' (%) :';
-  document.getElementById('lblInputBonus').textContent = cfg.labelBonus + ' (FC) :';
-  document.getElementById('lblInputRetenues').textContent = cfg.labelRetenues + ' (FC) :';
-
-  document.getElementById('resLblDepot').textContent = cfg.labelDepot + ' :';
-  document.getElementById('resLblBonus').textContent = cfg.labelBonus + ' :';
-  document.getElementById('resLblRetenues').textContent = cfg.labelRetenues + ' :';
-
-  if(mettreAJourChamps){
-    document.getElementById('paieJoursPresents').value = cfg.joursRef;
-    document.getElementById('paieBonus').value = cfg.bonusDefaut;
-    document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-    document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  }
-  calculerPaieRTK();
-}
-
-function chargerConfigRegles(){
-  try {
-    var raw = localStorage.getItem(CLE_CONFIG_PAIE_RTK);
-    if(!raw) return;
-    var cfg = JSON.parse(raw);
-    if(cfg.baseMensuelle !== undefined) document.getElementById('cfgBaseMensuelle').value = cfg.baseMensuelle;
-    if(cfg.joursRef !== undefined) document.getElementById('cfgJoursRef').value = cfg.joursRef;
-    if(cfg.bonusDefaut !== undefined) document.getElementById('cfgBonusDefaut').value = cfg.bonusDefaut;
-    if(cfg.pctDefaut !== undefined) document.getElementById('cfgPctDefaut').value = cfg.pctDefaut;
-    if(cfg.pctDepotDefaut !== undefined) document.getElementById('cfgPctDepotDefaut').value = cfg.pctDepotDefaut;
-    if(cfg.labelDepot) document.getElementById('cfgLabelDepot').value = cfg.labelDepot;
-    if(cfg.labelBonus) document.getElementById('cfgLabelBonus').value = cfg.labelBonus;
-    if(cfg.labelRetenues) document.getElementById('cfgLabelRetenues').value = cfg.labelRetenues;
-    appliquerConfigRegles(false);
-  } catch(e){}
-}
-
-function restaurerReglesUsine(){
-  document.getElementById('cfgBaseMensuelle').value = 120000;
-  document.getElementById('cfgJoursRef').value = 26;
-  document.getElementById('cfgBonusDefaut').value = 10000;
-  document.getElementById('cfgPctDefaut').value = 15;
-  document.getElementById('cfgPctDepotDefaut').value = 10;
-  document.getElementById('cfgLabelDepot').value = 'Prime dépôts';
-  document.getElementById('cfgLabelBonus').value = 'Bonus rigueur';
-  document.getElementById('cfgLabelRetenues').value = 'Retenues / Écarts caisse';
-  try { localStorage.removeItem(CLE_CONFIG_PAIE_RTK); } catch(e){}
-  appliquerConfigRegles(true);
-  afficherMessagePaie('Règles par défaut restaurées.');
-}
-
-function reinitialiserCalculPaie(){
-  var cfg = getConfigValeurs();
-  document.getElementById('paieNom').value = '';
-  document.getElementById('paieJoursPresents').value = cfg.joursRef;
-  document.getElementById('paieAbsences').value = 0;
-  document.getElementById('paieDimanches').value = 0;
-  document.getElementById('paieTauxDimanche').value = 4000;
-  document.getElementById('paieCommissionsTotal').value = 0;
-  document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-  document.getElementById('paieDepotTotal').value = 0;
-  document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  document.getElementById('paieBonus').value = cfg.bonusDefaut;
-  document.getElementById('paieRetenues').value = 0;
-  calculerPaieRTK();
-  afficherMessagePaie('Calcul réinitialisé.');
-}
-
-function getDetailsCalcul(){
-  var cfg = getConfigValeurs();
-  var nom = (document.getElementById('paieNom').value || 'Employé').trim();
-  var joursPresents = parseFloat(document.getElementById('paieJoursPresents').value) || 0;
-  var absences = parseFloat(document.getElementById('paieAbsences').value) || 0;
-  var dimanches = parseFloat(document.getElementById('paieDimanches').value) || 0;
-  var tauxDimanche = parseFloat(document.getElementById('paieTauxDimanche').value) || 0;
-  var commissionsTotal = parseFloat(document.getElementById('paieCommissionsTotal').value) || 0;
-  var pctCommission = parseFloat(document.getElementById('paiePctCommission').value) || 0;
-  var depotTotal = parseFloat(document.getElementById('paieDepotTotal').value) || 0;
-  var pctDepot = parseFloat(document.getElementById('paiePctDepot').value) || 0;
-  var bonusSaisi = parseFloat(document.getElementById('paieBonus').value) || 0;
-  var retenues = parseFloat(document.getElementById('paieRetenues').value) || 0;
-
-  var tauxJournalier = cfg.baseMensuelle / cfg.joursRef;
-  var baseAcquise = Math.max(0, joursPresents * tauxJournalier);
-  var gainDimanche = dimanches * tauxDimanche;
-  var gainCommission = (commissionsTotal * pctCommission) / 100;
-  var primeDepot = (depotTotal * pctDepot) / 100;
-  var bonusFinal = absences > 0 ? 0 : bonusSaisi;
-  var netAPayer = Math.max(0, baseAcquise + gainDimanche + gainCommission + primeDepot + bonusFinal - retenues);
-
-  return {
-    cfg: cfg, nom: nom, joursPresents: joursPresents, absences: absences, dimanches: dimanches,
-    pctCommission: pctCommission, pctDepot: pctDepot, baseAcquise: baseAcquise,
-    gainDimanche: gainDimanche, gainCommission: gainCommission, primeDepot: primeDepot,
-    bonusFinal: bonusFinal, retenues: retenues, netAPayer: netAPayer
-  };
-}
-
-function calculerPaieRTK(){
-  var d = getDetailsCalcul();
-  document.getElementById('resBase').textContent = formatFC(d.baseAcquise);
-  document.getElementById('resDimanche').textContent = formatFC(d.gainDimanche);
-  document.getElementById('resCommission').textContent = formatFC(d.gainCommission);
-  document.getElementById('resDepot').textContent = formatFC(d.primeDepot);
-  document.getElementById('resBonus').textContent = d.absences > 0 ? '0 FC (annulé : absence)' : formatFC(d.bonusFinal);
-  document.getElementById('resRetenues').textContent = '- ' + formatFC(d.retenues);
-  document.getElementById('resNet').textContent = formatFC(d.netAPayer);
-}
-
-function copierResumePaie(){
-  var d = getDetailsCalcul();
-  var texte = [
-    '📊 PAIE RTK CABINE - ' + d.nom,
-    'Base : ' + formatFC(d.baseAcquise),
-    'Dimanches : ' + formatFC(d.gainDimanche),
-    'Commissions (' + d.pctCommission + '%) : ' + formatFC(d.gainCommission),
-    d.cfg.labelDepot + ' (' + d.pctDepot + '%) : ' + formatFC(d.primeDepot),
-    d.cfg.labelBonus + ' : ' + (d.absences > 0 ? '0 FC (annulé : absence)' : formatFC(d.bonusFinal)),
-    d.cfg.labelRetenues + ' : - ' + formatFC(d.retenues),
-    'NET À PAYER : ' + formatFC(d.netAPayer)
-  ].join('\n');
-
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(texte).then(function(){ afficherMessagePaie('Résumé copié dans le presse-papiers.'); });
-  } else {
-    afficherMessagePaie('Résumé prêt.');
-  }
-}
-
-function imprimerBulletinPaie(){
-  var d = getDetailsCalcul();
-  var lignesHTML = '<tr><td>Salaire de base (' + d.joursPresents + '/' + d.cfg.joursRef + ' j)</td><td style="text-align:right;"><strong>' + formatFC(d.baseAcquise) + '</strong></td></tr>';
-  if(d.gainDimanche > 0) lignesHTML += '<tr><td>Avantage dimanche (' + d.dimanches + ')</td><td style="text-align:right;"><strong>' + formatFC(d.gainDimanche) + '</strong></td></tr>';
-  if(d.gainCommission > 0) lignesHTML += '<tr><td>Part sur commissions (' + d.pctCommission + '%)</td><td style="text-align:right;"><strong>' + formatFC(d.gainCommission) + '</strong></td></tr>';
-  if(d.primeDepot > 0) lignesHTML += '<tr><td>' + d.cfg.labelDepot + ' (' + d.pctDepot + '%)</td><td style="text-align:right;"><strong>' + formatFC(d.primeDepot) + '</strong></td></tr>';
-  lignesHTML += '<tr><td>' + d.cfg.labelBonus + '</td><td style="text-align:right;"><strong>' + formatFC(d.bonusFinal) + '</strong></td></tr>';
-  if(d.retenues > 0) lignesHTML += '<tr><td style="color:#b91c1c;">' + d.cfg.labelRetenues + '</td><td style="text-align:right;color:#b91c1c;"><strong>- ' + formatFC(d.retenues) + '</strong></td></tr>';
-
-  var dateStr = new Date().toLocaleDateString('fr-FR');
-  var fenetre = window.open('', '_blank', 'width=460,height=640');
-  if(!fenetre){
-    afficherMessagePaie("Autorisez l'ouverture des fenêtres pop-up pour imprimer.");
-    return;
-  }
-  fenetre.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bulletin de Paie - ' + d.nom + '</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;max-width:420px;margin:auto}.entete{border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:16px}.titre{font-size:18px;font-weight:bold;color:#1e3a8a}.meta{font-size:12px;color:#475569;margin-top:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}td{padding:7px 4px;border-bottom:1px solid #e2e8f0}.total{font-size:16px;font-weight:bold;color:#1e3a8a;border-top:2px solid #1e3a8a;border-bottom:none;padding-top:10px}.signatures{display:flex;justify-content:space-between;margin-top:32px;font-size:12px}.sig-box{width:45%;border-top:1px dashed #64748b;padding-top:6px;text-align:center}@media print{.no-print{display:none}}</style></head><body><div class="entete"><div class="titre">BULLETIN DE PAIE — RTK CABINE</div><div class="meta">Employé : <strong>' + d.nom + '</strong> | Date : ' + dateStr + '</div></div><table>' + lignesHTML + '<tr><td class="total">NET À PAYER</td><td class="total" style="text-align:right;">' + formatFC(d.netAPayer) + '</td></tr></table><div class="signatures"><div class="sig-box">Signature Employeur</div><div class="sig-box">Signature Employé</div></div><div class="no-print" style="margin-top:20px;text-align:center;"><button onclick="window.print()" style="padding:8px 16px;font-size:13px;cursor:pointer;">Imprimer maintenant</button></div></body></html>');
-  fenetre.document.close();
-  fenetre.focus();
-  setTimeout(function(){ fenetre.print(); }, 250);
-}
-
-function afficherMessagePaie(msg){
-  var el = document.getElementById('msgActionPaie');
-  if(!el) return;
-  el.textContent = msg;
-  setTimeout(function(){ if(el.textContent === msg) el.textContent = ''; }, 3500);
-}
-
-function ajouterPaieAInventaire(){
-  chargerInventaireMois();
-  var d = getDetailsCalcul();
-  var nomEmploye = (document.getElementById('paieNom').value || '').trim() || ('Employé ' + (listePaiesMois.length + 1));
-
-  var indexExistant = -1;
-  for(var i = 0; i < listePaiesMois.length; i++){
-    if(listePaiesMois[i].nom.toLowerCase() === nomEmploye.toLowerCase()){
-      indexExistant = i;
-      break;
-    }
-  }
-  if(indexExistant >= 0){
-    listePaiesMois[indexExistant].montant = Math.round(d.netAPayer);
-  } else {
-    listePaiesMois.push({
-      id: Date.now(),
-      nom: nomEmploye,
-      montant: Math.round(d.netAPayer)
-    });
-  }
-
-  ouvrirUneSectionCoffre('INVENTAIRE');
-  sauvegarderEtCalculerInventaire();
-  afficherMessagePaie('✅ Paie de ' + nomEmploye + ' (' + formatFC(d.netAPayer) + ') ajoutée à l\'inventaire !');
-}
-
-function supprimerPaieInventaire(id){
-  listePaiesMois = listePaiesMois.filter(function(item){ return item.id !== id; });
-  sauvegarderEtCalculerInventaire();
-}
-
-function afficherListePaiesInventaire(){
-  var conteneur = document.getElementById('listePaiesEnregistrees');
-  if(!conteneur) return;
-  if(!listePaiesMois || listePaiesMois.length === 0){
-    conteneur.innerHTML = '<em style="color:#64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez un montant manuel ci-dessous.</em>';
-    return;
-  }
-
-  var html = '<div style="border:1px solid #fecaca;background:#ffffff;border-radius:8px;padding:6px;">';
-  listePaiesMois.forEach(function(emp){
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px;border-bottom:1px solid #f1f5f9;">' +
-      '<span>👤 <strong>' + emp.nom + '</strong></span>' +
-      '<span><strong style="color:#991b1b;">' + formatFC(emp.montant) + '</strong>' +
-      '<button type="button" onclick="supprimerPaieInventaire(' + emp.id + ')" title="Retirer" style="margin-left:6px;background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:2px 7px;font-size:11px;width:auto;cursor:pointer;">✕</button></span></div>';
-  });
-  html += '</div>';
-  conteneur.innerHTML = html;
-}
-
-function getDetailsInventaire(){
-  var mois = (document.getElementById('invMois').value || 'Mois en cours').trim();
-  var capitalDebut = parseFloat(document.getElementById('invCapitalDebut').value) || 0;
-  var cashFin = parseFloat(document.getElementById('invCashFin').value) || 0;
-  var floatFin = parseFloat(document.getElementById('invFloatFin').value) || 0;
-  var stockUnitesVal = parseFloat(document.getElementById('invStockUnites').value) || 0;
-
-  var gainMobileMoney = parseFloat(document.getElementById('invGainMobileMoney').value) || 0;
-  var gainUnites = parseFloat(document.getElementById('invGainUnites').value) || 0;
-  var autresRevenus = parseFloat(document.getElementById('invAutresRevenus').value) || 0;
-
-  var salairesManuels = parseFloat(document.getElementById('invSalairesManuels').value) || 0;
-  var chargesFixes = parseFloat(document.getElementById('invChargesFixes').value) || 0;
-  var pertesDiverses = parseFloat(document.getElementById('invPertesDiverses').value) || 0;
-
-  var totalAvoirs = cashFin + floatFin + stockUnitesVal;
-  var variationCapital = totalAvoirs - capitalDebut;
-  var totalGainsBruts = gainMobileMoney + gainUnites + autresRevenus;
-
-  var totalPaiesListe = listePaiesMois.reduce(function(acc, item){ return acc + (item.montant || 0); }, 0);
-  var totalSalaires = totalPaiesListe + salairesManuels;
-  var totalCharges = chargesFixes + pertesDiverses;
-  var totalDepenses = totalSalaires + totalCharges;
-  var beneficeNet = totalGainsBruts - totalDepenses;
-
-  return {
-    mois: mois, capitalDebut: capitalDebut, cashFin: cashFin, floatFin: floatFin,
-    stockUnites: stockUnitesVal, totalAvoirs: totalAvoirs, variationCapital: variationCapital,
-    gainMobileMoney: gainMobileMoney, gainUnites: gainUnites, autresRevenus: autresRevenus,
-    totalGainsBruts: totalGainsBruts, salairesManuels: salairesManuels, chargesFixes: chargesFixes,
-    pertesDiverses: pertesDiverses, totalPaiesListe: totalPaiesListe, totalSalaires: totalSalaires,
-    totalCharges: totalCharges, totalDepenses: totalDepenses, beneficeNet: beneficeNet
-  };
-}
-
-function sauvegarderEtCalculerInventaire(){
-  var d = getDetailsInventaire();
-  afficherListePaiesInventaire();
-
-  document.getElementById('resInvTotalAvoirs').textContent = formatFC(d.totalAvoirs);
-  var elVarCap = document.getElementById('resInvVariationCapital');
-  elVarCap.textContent = (d.variationCapital >= 0 ? '+ ' : '- ') + formatFC(Math.abs(d.variationCapital));
-  elVarCap.style.color = d.variationCapital >= 0 ? '#15803d' : '#b91c1c';
-
-  document.getElementById('resInvTotalGains').textContent = formatFC(d.totalGainsBruts);
-  document.getElementById('resInvNbEmployes').textContent = listePaiesMois.length;
-  document.getElementById('resInvTotalSalaires').textContent = formatFC(d.totalSalaires);
-  document.getElementById('resInvTotalDepenses').textContent = formatFC(d.totalDepenses);
-
-  document.getElementById('bilanGainsBruts').textContent = formatFC(d.totalGainsBruts);
-  document.getElementById('bilanTotalSalaires').textContent = '- ' + formatFC(d.totalSalaires);
-  document.getElementById('bilanTotalCharges').textContent = '- ' + formatFC(d.totalCharges);
-
-  var elNet = document.getElementById('bilanBeneficeNet');
-  var carteNet = document.getElementById('carteResultatNetCabine');
-  var statutTxt = document.getElementById('bilanStatutTexte');
-
-  if(d.beneficeNet >= 0){
-    elNet.textContent = formatFC(d.beneficeNet);
-    elNet.style.color = '#065f46';
-    carteNet.style.background = '#ecfdf5';
-    carteNet.style.borderColor = '#059669';
-    statutTxt.style.color = '#065f46';
-    statutTxt.textContent = '✅ Bénéfice net positif après paie des employés.';
-  } else {
-    elNet.textContent = '- ' + formatFC(Math.abs(d.beneficeNet));
-    elNet.style.color = '#b91c1c';
-    carteNet.style.background = '#fef2f2';
-    carteNet.style.borderColor = '#dc2626';
-    statutTxt.style.color = '#b91c1c';
-    statutTxt.textContent = '⚠️ Déficit ce mois-ci : les dépenses dépassent les gains.';
-  }
-
-  try {
-    var etat = {
-      mois: d.mois, capitalDebut: d.capitalDebut, cashFin: d.cashFin, floatFin: d.floatFin,
-      stockUnites: d.stockUnites, gainMobileMoney: d.gainMobileMoney, gainUnites: d.gainUnites,
-      autresRevenus: d.autresRevenus, salairesManuels: d.salairesManuels, chargesFixes: d.chargesFixes,
-      pertesDiverses: d.pertesDiverses, listePaiesMois: listePaiesMois
-    };
-    _origSetItem(CLE_INVENTAIRE_RTK, JSON.stringify(etat));
-  } catch(e){}
-}
-
-function chargerInventaireMois(){
-  try {
-    var raw = localStorage.getItem(CLE_INVENTAIRE_RTK);
-    if(raw){
-      var etat = JSON.parse(raw);
-      if(etat.mois !== undefined) document.getElementById('invMois').value = etat.mois;
-      if(etat.capitalDebut !== undefined) document.getElementById('invCapitalDebut').value = etat.capitalDebut;
-      if(etat.cashFin !== undefined) document.getElementById('invCashFin').value = etat.cashFin;
-      if(etat.floatFin !== undefined) document.getElementById('invFloatFin').value = etat.floatFin;
-      if(etat.stockUnites !== undefined) document.getElementById('invStockUnites').value = etat.stockUnites;
-      if(etat.gainMobileMoney !== undefined) document.getElementById('invGainMobileMoney').value = etat.gainMobileMoney;
-      if(etat.gainUnites !== undefined) document.getElementById('invGainUnites').value = etat.gainUnites;
-      if(etat.autresRevenus !== undefined) document.getElementById('invAutresRevenus').value = etat.autresRevenus;
-      if(etat.salairesManuels !== undefined) document.getElementById('invSalairesManuels').value = etat.salairesManuels;
-      if(etat.chargesFixes !== undefined) document.getElementById('invChargesFixes').value = etat.chargesFixes;
-      if(etat.pertesDiverses !== undefined) document.getElementById('invPertesDiverses').value = etat.pertesDiverses;
-      if(Array.isArray(etat.listePaiesMois)) listePaiesMois = etat.listePaiesMois;
-    }
-  } catch(e){}
-  sauvegarderEtCalculerInventaire();
-}
-
-function reinitialiserInventaireMois(){
-  listePaiesMois = [];
-  document.getElementById('invMois').value = '';
-  document.getElementById('invCapitalDebut').value = 0;
-  document.getElementById('invCashFin').value = 0;
-  document.getElementById('invFloatFin').value = 0;
-  document.getElementById('invStockUnites').value = 0;
-  document.getElementById('invGainMobileMoney').value = 0;
-  document.getElementById('invGainUnites').value = 0;
-  document.getElementById('invAutresRevenus').value = 0;
-  document.getElementById('invSalairesManuels').value = 0;
-  document.getElementById('invChargesFixes').value = 0;
-  document.getElementById('invPertesDiverses').value = 0;
-  try { localStorage.removeItem(CLE_INVENTAIRE_RTK); } catch(e){}
-  sauvegarderEtCalculerInventaire();
-  afficherMessageInventaire('Inventaire réinitialisé pour le nouveau mois.');
-}
-
-function copierBilanMensuel(){
-  var d = getDetailsInventaire();
-  var detailsEmp = listePaiesMois.length > 0
-    ? listePaiesMois.map(function(e){ return '  • ' + e.nom + ' : ' + formatFC(e.montant); }).join('\n')
-    : '  • Aucun détail individuel';
-
-  var texte = [
-    '📊 INVENTAIRE & BILAN CABINE RTK — ' + d.mois,
-    '----------------------------',
-    '💰 CAPITAL & CAISSE :',
-    '• Capital début : ' + formatFC(d.capitalDebut),
-    '• Total Avoirs fin (Cash + Float + Stock) : ' + formatFC(d.totalAvoirs),
-    '• Variation capital : ' + ((d.variationCapital >= 0 ? '+ ' : '- ') + formatFC(Math.abs(d.variationCapital))),
-    '----------------------------',
-    '📈 GAINS BRUTS : ' + formatFC(d.totalGainsBruts),
-    '• Commissions Mobile Money : ' + formatFC(d.gainMobileMoney),
-    '• Bénéfice unités/crédit : ' + formatFC(d.gainUnites),
-    '• Autres revenus : ' + formatFC(d.autresRevenus),
-    '----------------------------',
-    '📉 DÉPENSES & SALAIRES : - ' + formatFC(d.totalDepenses),
-    '• Paie employés (' + formatFC(d.totalSalaires) + ') :',
-    detailsEmp,
-    '• Charges fixes / Loyer / Frais : ' + formatFC(d.chargesFixes),
-    '• Pertes / Manquants : ' + formatFC(d.pertesDiverses),
-    '----------------------------',
-    '🏆 MON BÉNÉFICE NET : ' + (d.beneficeNet >= 0 ? formatFC(d.beneficeNet) : '- ' + formatFC(Math.abs(d.beneficeNet)))
-  ].join('\n');
-
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(texte).then(function(){ afficherMessageInventaire('Bilan mensuel copié dans le presse-papiers.'); });
-  } else {
-    afficherMessageInventaire('Bilan prêt.');
-  }
-}
-
-function imprimerBilanMensuel(){
-  var d = getDetailsInventaire();
-  var lignesSalaires = '';
-  listePaiesMois.forEach(function(emp){
-    lignesSalaires += '<tr><td style="padding-left:14px;">• Salaire ' + emp.nom + '</td><td style="text-align:right;">' + formatFC(emp.montant) + '</td></tr>';
-  });
-  if(d.salairesManuels > 0){
-    lignesSalaires += '<tr><td style="padding-left:14px;">• Autres salaires</td><td style="text-align:right;">' + formatFC(d.salairesManuels) + '</td></tr>';
-  }
-
-  var fenetre = window.open('', '_blank', 'width=480,height=680');
-  if(!fenetre){
-    afficherMessageInventaire("Autorisez l'ouverture des fenêtres pop-up pour imprimer.");
-    return;
-  }
-
-  fenetre.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bilan Mensuel - ' + d.mois + '</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;max-width:440px;margin:auto}.entete{border-bottom:2px solid #065f46;padding-bottom:10px;margin-bottom:16px}.titre{font-size:18px;font-weight:bold;color:#065f46}.meta{font-size:12px;color:#475569;margin-top:4px}table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}td{padding:6px 4px;border-bottom:1px solid #e2e8f0}.section-hdr{background:#f1f5f9;font-weight:bold;color:#1e293b}.total{font-size:16px;font-weight:bold;color:#065f46;border-top:2px solid #065f46;border-bottom:none;padding-top:10px}@media print{.no-print{display:none}}</style></head><body><div class="entete"><div class="titre">INVENTAIRE &amp; BILAN MENSUEL — RTK CABINE</div><div class="meta">Période : <strong>' + d.mois + '</strong> | Édité le ' + new Date().toLocaleDateString('fr-FR') + '</div></div><table><tr><td colspan="2" class="section-hdr">1. ÉTAT DU CAPITAL &amp; AVOIRS</td></tr><tr><td>Capital début du mois</td><td style="text-align:right;">' + formatFC(d.capitalDebut) + '</td></tr><tr><td>Cash physique fin mois</td><td style="text-align:right;">' + formatFC(d.cashFin) + '</td></tr><tr><td>Solde Virtuel / Float fin</td><td style="text-align:right;">' + formatFC(d.floatFin) + '</td></tr><tr><td>Stock Unités / Cartes</td><td style="text-align:right;">' + formatFC(d.stockUnites) + '</td></tr><tr><td><strong>Total Avoirs Fin Mois</strong></td><td style="text-align:right;"><strong>' + formatFC(d.totalAvoirs) + '</strong></td></tr><tr><td colspan="2" class="section-hdr">2. GAINS BRUTS DU MOIS</td></tr><tr><td>Commissions Mobile Money</td><td style="text-align:right;">' + formatFC(d.gainMobileMoney) + '</td></tr><tr><td>Bénéfice vente unités/crédit</td><td style="text-align:right;">' + formatFC(d.gainUnites) + '</td></tr><tr><td>Autres revenus</td><td style="text-align:right;">' + formatFC(d.autresRevenus) + '</td></tr><tr><td><strong>Total Gains Bruts</strong></td><td style="text-align:right;"><strong>' + formatFC(d.totalGainsBruts) + '</strong></td></tr><tr><td colspan="2" class="section-hdr">3. SALAIRES &amp; CHARGES</td></tr>' + lignesSalaires + '<tr><td><strong>Total Salaires Employés</strong></td><td style="text-align:right;"><strong>- ' + formatFC(d.totalSalaires) + '</strong></td></tr><tr><td>Loyer / Courant / Frais</td><td style="text-align:right;">- ' + formatFC(d.chargesFixes) + '</td></tr><tr><td>Pertes / Manquants</td><td style="text-align:right;">- ' + formatFC(d.pertesDiverses) + '</td></tr><tr><td class="total">BÉNÉFICE NET PROPRIÉTAIRE</td><td class="total" style="text-align:right;">' + (d.beneficeNet >= 0 ? formatFC(d.beneficeNet) : '- ' + formatFC(Math.abs(d.beneficeNet))) + '</td></tr></table><div class="no-print" style="margin-top:20px;text-align:center;"><button onclick="window.print()" style="padding:8px 16px;font-size:13px;cursor:pointer;">Imprimer maintenant</button></div></body></html>');
-  fenetre.document.close();
-  fenetre.focus();
-  setTimeout(function(){ fenetre.print(); }, 250);
-}
-
-function afficherMessageInventaire(msg){
-  var el = document.getElementById('msgActionInventaire');
-  if(!el) return;
-  el.textContent = msg;
-  setTimeout(function(){ if(el.textContent === msg) el.textContent = ''; }, 3500);
-}
-
 function envoyerRemarque(){
   var txt = document.getElementById('texteRemarque').value.trim();
   if(!txt) return;
@@ -3335,14 +2917,11 @@ function afficher(){
   var patron = isPatron(), auj = dateAujourdhui();
   if(!jourSelectionneHistorique) jourSelectionneHistorique = auj;
 
-  if(!patron){
-    verrouillerSectionsCoffre(true);
-  }
-
   majAlerteHonneteDepotRetrait();
   document.getElementById('bonjour').textContent = (patron ? '👑 ' : '👤 ') + u;
   document.getElementById('titreMiniResume').textContent = '📊 Résumé Équipe (Aujourd\'hui)';
-  document.getElementById('blocPaieEtInventaireColle').style.display = patron ? 'block' : 'none';
+  document.getElementById('rtk-paie-wrapper').style.display = patron ? 'block' : 'none';
+  if(patron && typeof afficherRegistreBulletins === 'function') afficherRegistreBulletins();
   document.getElementById('zoneLienPatron').style.display = patron ? 'block' : 'none';
   document.getElementById('zonePatronAdmin').style.display = patron ? 'block' : 'none';
   document.getElementById('filtrePatron').style.display = 'inline-block';
@@ -3604,6 +3183,732 @@ if(docCabineRef){
     majStatutSync("🔴 Hors-ligne" + (enAttenteSync.length > 0 ? " (" + enAttenteSync.length + " en attente)" : ""));
   });
 }
+</script>
+
+<script>
+  const CLE_CONFIG_PAIE_RTK = 'rtk_paie_config_v2';
+  const CLE_INVENTAIRE_RTK = 'rtk_inventaire_mois_v1';
+  const CLE_BULLETINS_ARCHIVES_RTK = 'rtk_bulletins_archives_v1';
+  let listePaiesMois = [];
+
+  // =========================================================
+  // REGISTRE PERMANENT DES BULLETINS DE PAIE
+  // =========================================================
+  function chargerBulletinsArchives() {
+    try {
+      const raw = localStorage.getItem(CLE_BULLETINS_ARCHIVES_RTK);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function sauvegarderBulletinsArchives(liste) {
+    try {
+      localStorage.setItem(CLE_BULLETINS_ARCHIVES_RTK, JSON.stringify(liste));
+    } catch (e) {}
+    if (typeof pousserVersCloud === 'function') {
+      pousserVersCloud(true);
+    }
+  }
+
+  function construireObjetBulletinDepuisCalcul(d) {
+    const maintenant = new Date();
+    const periodeInput = (document.getElementById('paiePeriode') && document.getElementById('paiePeriode').value || '').trim();
+    const invMoisInput = (document.getElementById('invMois') && document.getElementById('invMois').value || '').trim();
+    const moisParDefaut = maintenant.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const periode = periodeInput || invMoisInput || moisParDefaut;
+    const dateEmission = maintenant.toLocaleDateString('fr-FR');
+    const heureEmission = maintenant.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const annee = maintenant.getFullYear();
+
+    return {
+      id: 'bull_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      reference: 'RTK-BP-' + annee + '-' + String(Math.floor(1000 + Math.random() * 9000)),
+      employe: d.nom,
+      periode: periode,
+      dateEmission: dateEmission,
+      heureEmission: heureEmission,
+      emetteur: (typeof getUser === 'function' && getUser()) ? getUser() : 'RYCKIEL',
+      joursPresents: d.joursPresents,
+      joursRef: d.cfg.joursRef,
+      absences: d.absences,
+      dimanches: d.dimanches,
+      pctCommission: d.pctCommission,
+      pctDepot: d.pctDepot,
+      labelDepot: d.cfg.labelDepot,
+      labelBonus: d.cfg.labelBonus,
+      labelRetenues: d.cfg.labelRetenues,
+      baseAcquise: Math.round(d.baseAcquise),
+      gainDimanche: Math.round(d.gainDimanche),
+      gainCommission: Math.round(d.gainCommission),
+      primeDepot: Math.round(d.primeDepot),
+      bonusFinal: Math.round(d.bonusFinal),
+      retenues: Math.round(d.retenues),
+      netAPayer: Math.round(d.netAPayer)
+    };
+  }
+
+  function archiverBulletinActuelSeul() {
+    const d = getDetailsCalcul();
+    const bull = construireObjetBulletinDepuisCalcul(d);
+    const liste = chargerBulletinsArchives();
+    liste.push(bull);
+    sauvegarderBulletinsArchives(liste);
+    afficherRegistreBulletins();
+    afficherMessagePaie('🗂️ Bulletin archivé (' + bull.reference + ').');
+  }
+
+  function supprimerBulletinArchive(id) {
+    if (typeof isPatron === 'function' && !isPatron()) {
+      alert('⛔ Suppression réservée au compte Patron RYCKIEL.');
+      return;
+    }
+    const liste = chargerBulletinsArchives();
+    const cible = liste.find(function(b){ return String(b.id) === String(id); });
+    if (!cible) return;
+    if (!confirm('Supprimer le bulletin archivé ' + (cible.reference || '') + ' de ' + cible.employe + ' ?')) return;
+    const nouvelleListe = liste.filter(function(b){ return String(b.id) !== String(id); });
+    sauvegarderBulletinsArchives(nouvelleListe);
+    afficherRegistreBulletins();
+    afficherMessagePaie('🗑️ Bulletin archivé supprimé.');
+  }
+
+  function afficherRegistreBulletins() {
+    const cont = document.getElementById('listeBulletinsArchives');
+    const badgeNb = document.getElementById('nbBulletinsArchives');
+    if (!cont) return;
+
+    const liste = chargerBulletinsArchives();
+    if (badgeNb) badgeNb.textContent = String(liste.length);
+
+    const req = ((document.getElementById('filtreRechercheBulletin') && document.getElementById('filtreRechercheBulletin').value) || '').trim().toLowerCase();
+    const filtrees = req
+      ? liste.filter(function(b){
+          return (b.employe || '').toLowerCase().indexOf(req) !== -1 ||
+                 (b.periode || '').toLowerCase().indexOf(req) !== -1 ||
+                 (b.dateEmission || '').toLowerCase().indexOf(req) !== -1 ||
+                 (b.reference || '').toLowerCase().indexOf(req) !== -1;
+        })
+      : liste;
+
+    if (!filtrees.length) {
+      cont.innerHTML = '<div style="color:#64748b;font-style:italic;padding:6px 2px;">Aucun bulletin archivé pour le moment. Chaque impression archive automatiquement le bulletin.</div>';
+      return;
+    }
+
+    cont.innerHTML = filtrees.slice().reverse().map(function(b){
+      return `
+        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;padding:7px 8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div>
+            <div><strong>👤 ${b.employe}</strong> • <span style="color:#1e40af;font-weight:bold;">${b.periode}</span></div>
+            <div style="font-size:11px;color:#475569;">Réf: ${b.reference || b.id} • Émis le ${b.dateEmission} ${b.heureEmission || ''} • <strong>Net: ${formatFC(b.netAPayer)}</strong></div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;">
+            <button type="button" onclick="reimprimerBulletinArchive('${b.id}')" style="width:auto;padding:5px 8px;font-size:11px;border-radius:5px;background:#1e3a8a;">🖨️</button>
+            <button type="button" onclick="supprimerBulletinArchive('${b.id}')" style="width:auto;padding:5px 8px;font-size:11px;border-radius:5px;background:#dc2626;">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function ouvrirFenetreImpressionBulletin(b) {
+    let lignesHTML = `
+      <tr>
+        <td>Salaire de base (${b.joursPresents}/${b.joursRef} j)</td>
+        <td style="text-align:right;"><strong>${formatFC(b.baseAcquise)}</strong></td>
+      </tr>
+    `;
+    if (b.gainDimanche > 0) {
+      lignesHTML += `<tr><td>Avantage dimanche (${b.dimanches})</td><td style="text-align:right;"><strong>${formatFC(b.gainDimanche)}</strong></td></tr>`;
+    }
+    if (b.gainCommission > 0) {
+      lignesHTML += `<tr><td>Part sur commissions (${b.pctCommission}%)</td><td style="text-align:right;"><strong>${formatFC(b.gainCommission)}</strong></td></tr>`;
+    }
+    if (b.primeDepot > 0) {
+      lignesHTML += `<tr><td>${b.labelDepot} (${b.pctDepot}%)</td><td style="text-align:right;"><strong>${formatFC(b.primeDepot)}</strong></td></tr>`;
+    }
+    lignesHTML += `<tr><td>${b.labelBonus}</td><td style="text-align:right;"><strong>${formatFC(b.bonusFinal)}</strong></td></tr>`;
+    if (b.retenues > 0) {
+      lignesHTML += `<tr><td style="color:#b91c1c;">${b.labelRetenues}</td><td style="text-align:right; color:#b91c1c;"><strong>- ${formatFC(b.retenues)}</strong></td></tr>`;
+    }
+
+    const fenetre = window.open('', '_blank', 'width=460,height=640');
+    if (!fenetre) {
+      afficherMessagePaie("Autorisez l'ouverture des fenêtres pop-up pour imprimer.");
+      return;
+    }
+
+    fenetre.document.write(`
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8">
+        <title>Bulletin de Paie - ${b.employe} (${b.periode})</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; max-width: 420px; margin: auto; }
+          .entete { border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 16px; }
+          .titre { font-size: 18px; font-weight: bold; color: #1e3a8a; }
+          .meta { font-size: 12px; color: #475569; margin-top: 4px; }
+          table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+          td { padding: 7px 4px; border-bottom: 1px solid #e2e8f0; }
+          .total { font-size: 16px; font-weight: bold; color: #1e3a8a; border-top: 2px solid #1e3a8a; border-bottom: none; padding-top: 10px; }
+          .signatures { display: flex; justify-content: space-between; margin-top: 32px; font-size: 12px; }
+          .sig-box { width: 45%; border-top: 1px dashed #64748b; padding-top: 6px; text-align: center; }
+          @media print { .no-print { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="entete">
+          <div class="titre">BULLETIN DE PAIE — RTK CABINE</div>
+          <div class="meta">Employé : <strong>${b.employe}</strong> | Période : <strong>${b.periode}</strong></div>
+          <div class="meta">Émis le : ${b.dateEmission} ${b.heureEmission || ''} | Réf : <strong>${b.reference || b.id}</strong></div>
+        </div>
+        <table>
+          ${lignesHTML}
+          <tr>
+            <td class="total">NET À PAYER</td>
+            <td class="total" style="text-align:right;">${formatFC(b.netAPayer)}</td>
+          </tr>
+        </table>
+        <div class="signatures">
+          <div class="sig-box">Signature Employeur</div>
+          <div class="sig-box">Signature Employé</div>
+        </div>
+        <div class="no-print" style="margin-top: 20px; text-align: center;">
+          <button onclick="window.print()" style="padding: 8px 16px; font-size: 13px; cursor: pointer;">Imprimer maintenant</button>
+        </div>
+      </body>
+      </html>
+    `);
+    fenetre.document.close();
+    fenetre.focus();
+    setTimeout(() => { fenetre.print(); }, 250);
+  }
+
+  function reimprimerBulletinArchive(id) {
+    const liste = chargerBulletinsArchives();
+    const b = liste.find(function(item){ return String(item.id) === String(id); });
+    if (!b) return;
+    ouvrirFenetreImpressionBulletin(b);
+  }
+
+  // =========================================================
+  // FONCTIONS PAIE & RÈGLES
+  // =========================================================
+  function toggleGrillePaie() {
+    const contenu = document.getElementById('contenuGrillePaie');
+    const chevron = document.getElementById('paieChevron');
+    const btn = document.getElementById('btnTogglePaie');
+
+    if (contenu.style.display === 'none' || contenu.style.display === '') {
+      contenu.style.display = 'block';
+      chevron.textContent = '▲ Fermer';
+      btn.style.borderRadius = '8px 8px 0 0';
+      chargerConfigRegles();
+      calculerPaieRTK();
+      afficherRegistreBulletins();
+    } else {
+      contenu.style.display = 'none';
+      chevron.textContent = '▼ Ouvrir';
+      btn.style.borderRadius = '8px';
+    }
+  }
+
+  function toggleConfigRegles() {
+    const panneau = document.getElementById('panneauConfigRegles');
+    panneau.style.display = (panneau.style.display === 'none' || panneau.style.display === '') ? 'block' : 'none';
+  }
+
+  function formatFC(montant) {
+    return Math.round(montant).toLocaleString('fr-FR') + ' FC';
+  }
+
+  function getConfigValeurs() {
+    return {
+      baseMensuelle: parseFloat(document.getElementById('cfgBaseMensuelle').value) || 120000,
+      joursRef: Math.max(1, parseFloat(document.getElementById('cfgJoursRef').value) || 26),
+      bonusDefaut: parseFloat(document.getElementById('cfgBonusDefaut').value) || 0,
+      pctDefaut: parseFloat(document.getElementById('cfgPctDefaut').value) || 0,
+      pctDepotDefaut: parseFloat(document.getElementById('cfgPctDepotDefaut').value) || 0,
+      labelDepot: (document.getElementById('cfgLabelDepot').value || 'Prime dépôts').trim(),
+      labelBonus: (document.getElementById('cfgLabelBonus').value || 'Bonus rigueur').trim(),
+      labelRetenues: (document.getElementById('cfgLabelRetenues').value || 'Retenues / Écarts caisse').trim()
+    };
+  }
+
+  function appliquerConfigRegles(mettreAJourChamps = false) {
+    const cfg = getConfigValeurs();
+    try { localStorage.setItem(CLE_CONFIG_PAIE_RTK, JSON.stringify(cfg)); } catch (e) {}
+
+    const tauxJour = cfg.baseMensuelle / cfg.joursRef;
+    document.getElementById('txtRegleBase').textContent = formatFC(cfg.baseMensuelle);
+    document.getElementById('txtRegleJours').textContent = cfg.joursRef;
+    document.getElementById('txtRegleJour').textContent = formatFC(tauxJour);
+    document.getElementById('txtRegleDepot').textContent = cfg.labelDepot.toLowerCase();
+    document.getElementById('txtRegleBonus').textContent = cfg.labelBonus.toLowerCase();
+    document.getElementById('lblJoursRef').textContent = cfg.joursRef;
+
+    document.getElementById('lblInputDepot').textContent = 'Base ' + cfg.labelDepot + ' (FC) :';
+    document.getElementById('lblInputPctDepot').textContent = 'Part ' + cfg.labelDepot + ' (%) :';
+    document.getElementById('lblInputBonus').textContent = cfg.labelBonus + ' (FC) :';
+    document.getElementById('lblInputRetenues').textContent = cfg.labelRetenues + ' (FC) :';
+
+    document.getElementById('resLblDepot').textContent = cfg.labelDepot + ' :';
+    document.getElementById('resLblBonus').textContent = cfg.labelBonus + ' :';
+    document.getElementById('resLblRetenues').textContent = cfg.labelRetenues + ' :';
+
+    if (mettreAJourChamps) {
+      document.getElementById('paieJoursPresents').value = cfg.joursRef;
+      document.getElementById('paieBonus').value = cfg.bonusDefaut;
+      document.getElementById('paiePctCommission').value = cfg.pctDefaut;
+      document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
+    }
+    calculerPaieRTK();
+  }
+
+  function chargerConfigRegles() {
+    try {
+      const raw = localStorage.getItem(CLE_CONFIG_PAIE_RTK);
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.baseMensuelle !== undefined) document.getElementById('cfgBaseMensuelle').value = cfg.baseMensuelle;
+      if (cfg.joursRef !== undefined) document.getElementById('cfgJoursRef').value = cfg.joursRef;
+      if (cfg.bonusDefaut !== undefined) document.getElementById('cfgBonusDefaut').value = cfg.bonusDefaut;
+      if (cfg.pctDefaut !== undefined) document.getElementById('cfgPctDefaut').value = cfg.pctDefaut;
+      if (cfg.pctDepotDefaut !== undefined) document.getElementById('cfgPctDepotDefaut').value = cfg.pctDepotDefaut;
+      if (cfg.labelDepot) document.getElementById('cfgLabelDepot').value = cfg.labelDepot;
+      if (cfg.labelBonus) document.getElementById('cfgLabelBonus').value = cfg.labelBonus;
+      if (cfg.labelRetenues) document.getElementById('cfgLabelRetenues').value = cfg.labelRetenues;
+      appliquerConfigRegles(false);
+    } catch (e) {}
+  }
+
+  function restaurerReglesUsine() {
+    document.getElementById('cfgBaseMensuelle').value = 120000;
+    document.getElementById('cfgJoursRef').value = 26;
+    document.getElementById('cfgBonusDefaut').value = 10000;
+    document.getElementById('cfgPctDefaut').value = 15;
+    document.getElementById('cfgPctDepotDefaut').value = 10;
+    document.getElementById('cfgLabelDepot').value = 'Prime dépôts';
+    document.getElementById('cfgLabelBonus').value = 'Bonus rigueur';
+    document.getElementById('cfgLabelRetenues').value = 'Retenues / Écarts caisse';
+    try { localStorage.removeItem(CLE_CONFIG_PAIE_RTK); } catch (e) {}
+    appliquerConfigRegles(true);
+    afficherMessagePaie('Règles par défaut restaurées.');
+  }
+
+  function reinitialiserCalculPaie() {
+    const cfg = getConfigValeurs();
+    document.getElementById('paieNom').value = '';
+    if (document.getElementById('paiePeriode')) document.getElementById('paiePeriode').value = '';
+    document.getElementById('paieJoursPresents').value = cfg.joursRef;
+    document.getElementById('paieAbsences').value = 0;
+    document.getElementById('paieDimanches').value = 0;
+    document.getElementById('paieTauxDimanche').value = 4000;
+    document.getElementById('paieCommissionsTotal').value = 0;
+    document.getElementById('paiePctCommission').value = cfg.pctDefaut;
+    document.getElementById('paieDepotTotal').value = 0;
+    document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
+    document.getElementById('paieBonus').value = cfg.bonusDefaut;
+    document.getElementById('paieRetenues').value = 0;
+    calculerPaieRTK();
+    afficherMessagePaie('Calcul réinitialisé.');
+  }
+
+  function getDetailsCalcul() {
+    const cfg = getConfigValeurs();
+    const nom = (document.getElementById('paieNom').value || 'Employé').trim();
+    const joursPresents = parseFloat(document.getElementById('paieJoursPresents').value) || 0;
+    const absences = parseFloat(document.getElementById('paieAbsences').value) || 0;
+    const dimanches = parseFloat(document.getElementById('paieDimanches').value) || 0;
+    const tauxDimanche = parseFloat(document.getElementById('paieTauxDimanche').value) || 0;
+    const commissionsTotal = parseFloat(document.getElementById('paieCommissionsTotal').value) || 0;
+    const pctCommission = parseFloat(document.getElementById('paiePctCommission').value) || 0;
+    const depotTotal = parseFloat(document.getElementById('paieDepotTotal').value) || 0;
+    const pctDepot = parseFloat(document.getElementById('paiePctDepot').value) || 0;
+    const bonusSaisi = parseFloat(document.getElementById('paieBonus').value) || 0;
+    const retenues = parseFloat(document.getElementById('paieRetenues').value) || 0;
+
+    const tauxJournalier = cfg.baseMensuelle / cfg.joursRef;
+    const baseAcquise = Math.max(0, joursPresents * tauxJournalier);
+    const gainDimanche = dimanches * tauxDimanche;
+    const gainCommission = (commissionsTotal * pctCommission) / 100;
+    const primeDepot = (depotTotal * pctDepot) / 100;
+    const bonusFinal = absences > 0 ? 0 : bonusSaisi;
+    const netAPayer = Math.max(0, baseAcquise + gainDimanche + gainCommission + primeDepot + bonusFinal - retenues);
+
+    return {
+      cfg, nom, joursPresents, absences, dimanches, pctCommission, pctDepot,
+      baseAcquise, gainDimanche, gainCommission, primeDepot, bonusFinal, retenues, netAPayer
+    };
+  }
+
+  function calculerPaieRTK() {
+    const d = getDetailsCalcul();
+    document.getElementById('resBase').textContent = formatFC(d.baseAcquise);
+    document.getElementById('resDimanche').textContent = formatFC(d.gainDimanche);
+    document.getElementById('resCommission').textContent = formatFC(d.gainCommission);
+    document.getElementById('resDepot').textContent = formatFC(d.primeDepot);
+    document.getElementById('resBonus').textContent = d.absences > 0 ? '0 FC (annulé : absence)' : formatFC(d.bonusFinal);
+    document.getElementById('resRetenues').textContent = '- ' + formatFC(d.retenues);
+    document.getElementById('resNet').textContent = formatFC(d.netAPayer);
+  }
+
+  function copierResumePaie() {
+    const d = getDetailsCalcul();
+    const texte = [
+      `📊 PAIE RTK CABINE - ${d.nom}`,
+      `Base : ${formatFC(d.baseAcquise)}`,
+      `Dimanches : ${formatFC(d.gainDimanche)}`,
+      `Commissions (${d.pctCommission}%) : ${formatFC(d.gainCommission)}`,
+      `${d.cfg.labelDepot} (${d.pctDepot}%) : ${formatFC(d.primeDepot)}`,
+      `${d.cfg.labelBonus} : ${d.absences > 0 ? '0 FC (annulé : absence)' : formatFC(d.bonusFinal)}`,
+      `${d.cfg.labelRetenues} : - ${formatFC(d.retenues)}`,
+      `NET À PAYER : ${formatFC(d.netAPayer)}`
+    ].join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texte).then(() => afficherMessagePaie('Résumé copié dans le presse-papiers.'));
+    } else {
+      afficherMessagePaie('Résumé prêt.');
+    }
+  }
+
+  function imprimerBulletinPaie() {
+    const d = getDetailsCalcul();
+    const bull = construireObjetBulletinDepuisCalcul(d);
+    const liste = chargerBulletinsArchives();
+    liste.push(bull);
+    sauvegarderBulletinsArchives(liste);
+    afficherRegistreBulletins();
+    ouvrirFenetreImpressionBulletin(bull);
+  }
+
+  function afficherMessagePaie(msg) {
+    const el = document.getElementById('msgActionPaie');
+    el.textContent = msg;
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500);
+  }
+
+  // =========================================================
+  // FONCTIONS INVENTAIRE & BILAN MENSUEL CABINE
+  // =========================================================
+  function toggleInventaireCabine() {
+    const contenu = document.getElementById('contenuInventaireCabine');
+    const chevron = document.getElementById('invChevron');
+    const btn = document.getElementById('btnToggleInventaire');
+
+    if (contenu.style.display === 'none' || contenu.style.display === '') {
+      contenu.style.display = 'block';
+      chevron.textContent = '▲ Fermer';
+      btn.style.borderRadius = '8px 8px 0 0';
+      chargerInventaireMois();
+    } else {
+      contenu.style.display = 'none';
+      chevron.textContent = '▼ Ouvrir';
+      btn.style.borderRadius = '8px';
+    }
+  }
+
+  function ajouterPaieAInventaire() {
+    chargerInventaireMois();
+    const d = getDetailsCalcul();
+    const nomEmploye = (document.getElementById('paieNom').value || '').trim() || ('Employé ' + (listePaiesMois.length + 1));
+
+    const indexExistant = listePaiesMois.findIndex(item => item.nom.toLowerCase() === nomEmploye.toLowerCase());
+    if (indexExistant >= 0) {
+      listePaiesMois[indexExistant].montant = Math.round(d.netAPayer);
+    } else {
+      listePaiesMois.push({
+        id: Date.now(),
+        nom: nomEmploye,
+        montant: Math.round(d.netAPayer)
+      });
+    }
+
+    const contenuInv = document.getElementById('contenuInventaireCabine');
+    if (contenuInv.style.display === 'none' || contenuInv.style.display === '') {
+      document.getElementById('contenuInventaireCabine').style.display = 'block';
+      document.getElementById('invChevron').textContent = '▲ Fermer';
+      document.getElementById('btnToggleInventaire').style.borderRadius = '8px 8px 0 0';
+    }
+
+    sauvegarderEtCalculerInventaire();
+    afficherMessagePaie(`✅ Paie de ${nomEmploye} (${formatFC(d.netAPayer)}) ajoutée à l'inventaire !`);
+  }
+
+  function supprimerPaieInventaire(id) {
+    listePaiesMois = listePaiesMois.filter(item => item.id !== id);
+    sauvegarderEtCalculerInventaire();
+  }
+
+  function afficherListePaiesInventaire() {
+    const conteneur = document.getElementById('listePaiesEnregistrees');
+    if (!listePaiesMois || listePaiesMois.length === 0) {
+      conteneur.innerHTML = `<em style="color: #64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez un montant manuel ci-dessous.</em>`;
+      return;
+    }
+
+    let html = '<div style="border: 1px solid #fecaca; background: #ffffff; border-radius: 5px; padding: 6px;">';
+    listePaiesMois.forEach(emp => {
+      html += `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 2px; border-bottom: 1px solid #f1f5f9;">
+          <span>👤 <strong>${emp.nom}</strong></span>
+          <span>
+            <strong style="color: #991b1b;">${formatFC(emp.montant)}</strong>
+            <button type="button" onclick="supprimerPaieInventaire(${emp.id})" title="Retirer"
+              style="margin-left: 6px; background: #fee2e2; color: #b91c1c; border: none; border-radius: 4px; padding: 2px 6px; font-size: 11px; cursor: pointer;">✕</button>
+          </span>
+        </div>
+      `;
+    });
+    html += '</div>';
+    conteneur.innerHTML = html;
+  }
+
+  function getDetailsInventaire() {
+    const mois = (document.getElementById('invMois').value || 'Mois en cours').trim();
+    const capitalDebut = parseFloat(document.getElementById('invCapitalDebut').value) || 0;
+    const cashFin = parseFloat(document.getElementById('invCashFin').value) || 0;
+    const floatFin = parseFloat(document.getElementById('invFloatFin').value) || 0;
+    const stockUnites = parseFloat(document.getElementById('invStockUnites').value) || 0;
+
+    const gainMobileMoney = parseFloat(document.getElementById('invGainMobileMoney').value) || 0;
+    const gainUnites = parseFloat(document.getElementById('invGainUnites').value) || 0;
+    const autresRevenus = parseFloat(document.getElementById('invAutresRevenus').value) || 0;
+
+    const salairesManuels = parseFloat(document.getElementById('invSalairesManuels').value) || 0;
+    const chargesFixes = parseFloat(document.getElementById('invChargesFixes').value) || 0;
+    const pertesDiverses = parseFloat(document.getElementById('invPertesDiverses').value) || 0;
+
+    const totalAvoirs = cashFin + floatFin + stockUnites;
+    const variationCapital = totalAvoirs - capitalDebut;
+    const totalGainsBruts = gainMobileMoney + gainUnites + autresRevenus;
+
+    const totalPaiesListe = listePaiesMois.reduce((acc, item) => acc + (item.montant || 0), 0);
+    const totalSalaires = totalPaiesListe + salairesManuels;
+    const totalCharges = chargesFixes + pertesDiverses;
+    const totalDepenses = totalSalaires + totalCharges;
+    const beneficeNet = totalGainsBruts - totalDepenses;
+
+    return {
+      mois, capitalDebut, cashFin, floatFin, stockUnites, totalAvoirs, variationCapital,
+      gainMobileMoney, gainUnites, autresRevenus, totalGainsBruts,
+      salairesManuels, chargesFixes, pertesDiverses, totalPaiesListe, totalSalaires, totalCharges, totalDepenses, beneficeNet
+    };
+  }
+
+  function sauvegarderEtCalculerInventaire() {
+    const d = getDetailsInventaire();
+    afficherListePaiesInventaire();
+
+    document.getElementById('resInvTotalAvoirs').textContent = formatFC(d.totalAvoirs);
+    const elVarCap = document.getElementById('resInvVariationCapital');
+    elVarCap.textContent = (d.variationCapital >= 0 ? '+ ' : '- ') + formatFC(Math.abs(d.variationCapital));
+    elVarCap.style.color = d.variationCapital >= 0 ? '#15803d' : '#b91c1c';
+
+    document.getElementById('resInvTotalGains').textContent = formatFC(d.totalGainsBruts);
+    document.getElementById('resInvNbEmployes').textContent = listePaiesMois.length;
+    document.getElementById('resInvTotalSalaires').textContent = formatFC(d.totalSalaires);
+    document.getElementById('resInvTotalDepenses').textContent = formatFC(d.totalDepenses);
+
+    document.getElementById('bilanGainsBruts').textContent = formatFC(d.totalGainsBruts);
+    document.getElementById('bilanTotalSalaires').textContent = '- ' + formatFC(d.totalSalaires);
+    document.getElementById('bilanTotalCharges').textContent = '- ' + formatFC(d.totalCharges);
+
+    const elNet = document.getElementById('bilanBeneficeNet');
+    const carteNet = document.getElementById('carteResultatNetCabine');
+    const statutTxt = document.getElementById('bilanStatutTexte');
+
+    if (d.beneficeNet >= 0) {
+      elNet.textContent = formatFC(d.beneficeNet);
+      elNet.style.color = '#065f46';
+      carteNet.style.background = '#ecfdf5';
+      carteNet.style.borderColor = '#059669';
+      statutTxt.style.color = '#065f46';
+      statutTxt.textContent = '✅ Bénéfice net positif après paie des employés.';
+    } else {
+      elNet.textContent = '- ' + formatFC(Math.abs(d.beneficeNet));
+      elNet.style.color = '#b91c1c';
+      carteNet.style.background = '#fef2f2';
+      carteNet.style.borderColor = '#dc2626';
+      statutTxt.style.color = '#b91c1c';
+      statutTxt.textContent = '⚠️ Déficit ce mois-ci : les dépenses dépassent les gains.';
+    }
+
+    try {
+      const etat = {
+        mois: d.mois,
+        capitalDebut: d.capitalDebut,
+        cashFin: d.cashFin,
+        floatFin: d.floatFin,
+        stockUnites: d.stockUnites,
+        gainMobileMoney: d.gainMobileMoney,
+        gainUnites: d.gainUnites,
+        autresRevenus: d.autresRevenus,
+        salairesManuels: d.salairesManuels,
+        chargesFixes: d.chargesFixes,
+        pertesDiverses: d.pertesDiverses,
+        listePaiesMois: listePaiesMois
+      };
+      localStorage.setItem(CLE_INVENTAIRE_RTK, JSON.stringify(etat));
+    } catch (e) {}
+  }
+
+  function chargerInventaireMois() {
+    try {
+      const raw = localStorage.getItem(CLE_INVENTAIRE_RTK);
+      if (raw) {
+        const etat = JSON.parse(raw);
+        if (etat.mois !== undefined) document.getElementById('invMois').value = etat.mois;
+        if (etat.capitalDebut !== undefined) document.getElementById('invCapitalDebut').value = etat.capitalDebut;
+        if (etat.cashFin !== undefined) document.getElementById('invCashFin').value = etat.cashFin;
+        if (etat.floatFin !== undefined) document.getElementById('invFloatFin').value = etat.floatFin;
+        if (etat.stockUnites !== undefined) document.getElementById('invStockUnites').value = etat.stockUnites;
+        if (etat.gainMobileMoney !== undefined) document.getElementById('invGainMobileMoney').value = etat.gainMobileMoney;
+        if (etat.gainUnites !== undefined) document.getElementById('invGainUnites').value = etat.gainUnites;
+        if (etat.autresRevenus !== undefined) document.getElementById('invAutresRevenus').value = etat.autresRevenus;
+        if (etat.salairesManuels !== undefined) document.getElementById('invSalairesManuels').value = etat.salairesManuels;
+        if (etat.chargesFixes !== undefined) document.getElementById('invChargesFixes').value = etat.chargesFixes;
+        if (etat.pertesDiverses !== undefined) document.getElementById('invPertesDiverses').value = etat.pertesDiverses;
+        if (Array.isArray(etat.listePaiesMois)) listePaiesMois = etat.listePaiesMois;
+      }
+    } catch (e) {}
+    sauvegarderEtCalculerInventaire();
+  }
+
+  function reinitialiserInventaireMois() {
+    listePaiesMois = [];
+    document.getElementById('invMois').value = '';
+    document.getElementById('invCapitalDebut').value = 0;
+    document.getElementById('invCashFin').value = 0;
+    document.getElementById('invFloatFin').value = 0;
+    document.getElementById('invStockUnites').value = 0;
+    document.getElementById('invGainMobileMoney').value = 0;
+    document.getElementById('invGainUnites').value = 0;
+    document.getElementById('invAutresRevenus').value = 0;
+    document.getElementById('invSalairesManuels').value = 0;
+    document.getElementById('invChargesFixes').value = 0;
+    document.getElementById('invPertesDiverses').value = 0;
+    try { localStorage.removeItem(CLE_INVENTAIRE_RTK); } catch (e) {}
+    sauvegarderEtCalculerInventaire();
+    afficherMessageInventaire('Nouvel inventaire mensuel préparé.');
+  }
+
+  function copierBilanMensuel() {
+    const d = getDetailsInventaire();
+    let lignesEmp = '';
+    if (listePaiesMois.length > 0) {
+      lignesEmp = '\nDétail paies : ' + listePaiesMois.map(e => `${e.nom} (${formatFC(e.montant)})`).join(', ');
+    }
+    const netTexte = (d.beneficeNet >= 0 ? '' : '- ') + formatFC(Math.abs(d.beneficeNet));
+    const texte = [
+      `📊 BILAN MENSUEL RTK CABINE (${d.mois})`,
+      `Avoirs fin mois : ${formatFC(d.totalAvoirs)} (Capital début : ${formatFC(d.capitalDebut)})`,
+      `Gains bruts : ${formatFC(d.totalGainsBruts)}`,
+      `Total salaires : - ${formatFC(d.totalSalaires)}${lignesEmp}`,
+      `Charges & divers : - ${formatFC(d.totalCharges)}`,
+      `BÉNÉFICE NET : ${netTexte}`
+    ].join('\n');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texte).then(() => afficherMessageInventaire('Bilan copié dans le presse-papiers.'));
+    } else {
+      afficherMessageInventaire('Bilan prêt.');
+    }
+  }
+
+  function imprimerBilanMensuel() {
+    const d = getDetailsInventaire();
+    let lignesPaiesHTML = '';
+    listePaiesMois.forEach(emp => {
+      lignesPaiesHTML += `<tr><td>Paie — ${emp.nom}</td><td style="text-align:right; color:#b91c1c;">- ${formatFC(emp.montant)}</td></tr>`;
+    });
+    if (d.salairesManuels > 0) {
+      lignesPaiesHTML += `<tr><td>Autres salaires manuels</td><td style="text-align:right; color:#b91c1c;">- ${formatFC(d.salairesManuels)}</td></tr>`;
+    }
+    const netTexte = (d.beneficeNet >= 0 ? '' : '- ') + formatFC(Math.abs(d.beneficeNet));
+
+    const fenetre = window.open('', '_blank', 'width=480,height=680');
+    if (!fenetre) {
+      afficherMessageInventaire("Autorisez l'ouverture des fenêtres pop-up pour imprimer.");
+      return;
+    }
+
+    fenetre.document.write(`
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8">
+        <title>Inventaire & Bilan Mensuel - RTK Cabine</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; max-width: 440px; margin: auto; }
+          .entete { border-bottom: 2px solid #065f46; padding-bottom: 10px; margin-bottom: 16px; }
+          .titre { font-size: 18px; font-weight: bold; color: #065f46; }
+          .meta { font-size: 12px; color: #475569; margin-top: 4px; }
+          h3 { font-size: 13px; color: #1e293b; margin: 14px 0 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+          table { width: 100%; border-collapse: collapse; font-size: 13px; }
+          td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; }
+          .total { font-size: 15px; font-weight: bold; color: #065f46; border-top: 2px solid #065f46; border-bottom: none; padding-top: 10px; }
+          @media print { .no-print { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div class="entete">
+          <div class="titre">BILAN MENSUEL — RTK CABINE</div>
+          <div class="meta">Période : <strong>${d.mois}</strong></div>
+        </div>
+
+        <h3>Suivi du capital</h3>
+        <table>
+          <tr><td>Capital début de mois</td><td style="text-align:right;"><strong>${formatFC(d.capitalDebut)}</strong></td></tr>
+          <tr><td>Cash fin de mois</td><td style="text-align:right;">${formatFC(d.cashFin)}</td></tr>
+          <tr><td>Solde Virtuel / Float fin</td><td style="text-align:right;">${formatFC(d.floatFin)}</td></tr>
+          <tr><td>Stock Unités / Cartes</td><td style="text-align:right;">${formatFC(d.stockUnites)}</td></tr>
+          <tr><td><strong>Total avoirs fin de mois</strong></td><td style="text-align:right;"><strong>${formatFC(d.totalAvoirs)}</strong></td></tr>
+        </table>
+
+        <h3>Recettes &amp; dépenses</h3>
+        <table>
+          <tr><td>Commissions Mobile Money</td><td style="text-align:right;">${formatFC(d.gainMobileMoney)}</td></tr>
+          <tr><td>Bénéfice vente unités/crédit</td><td style="text-align:right;">${formatFC(d.gainUnites)}</td></tr>
+          <tr><td>Autres revenus</td><td style="text-align:right;">${formatFC(d.autresRevenus)}</td></tr>
+          <tr><td><strong>Total gains bruts</strong></td><td style="text-align:right;"><strong>${formatFC(d.totalGainsBruts)}</strong></td></tr>
+          ${lignesPaiesHTML}
+          <tr><td>Loyer / Courant / Frais</td><td style="text-align:right; color:#b91c1c;">- ${formatFC(d.chargesFixes)}</td></tr>
+          <tr><td>Pertes / Manquants</td><td style="text-align:right; color:#b91c1c;">- ${formatFC(d.pertesDiverses)}</td></tr>
+          <tr>
+            <td class="total">BÉNÉFICE NET</td>
+            <td class="total" style="text-align:right;">${netTexte}</td>
+          </tr>
+        </table>
+
+        <div class="no-print" style="margin-top: 20px; text-align: center;">
+          <button onclick="window.print()" style="padding: 8px 16px; font-size: 13px; cursor: pointer;">Imprimer maintenant</button>
+        </div>
+      </body>
+      </html>
+    `);
+    fenetre.document.close();
+    fenetre.focus();
+    setTimeout(() => { fenetre.print(); }, 250);
+  }
+
+  function afficherMessageInventaire(msg) {
+    const el = document.getElementById('msgActionInventaire');
+    el.textContent = msg;
+    setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    chargerConfigRegles();
+    calculerPaieRTK();
+    chargerInventaireMois();
+    afficherRegistreBulletins();
+  });
 </script>
 </body>
 </html>

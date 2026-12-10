@@ -91,12 +91,20 @@ button:disabled{background:#CBD5E1;color:#64748B;cursor:not-allowed}
   box-shadow:0 4px 12px rgba(220,38,38,.28);
 }
 
-.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.type-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}
 .type-pill{
-  padding:10px 4px;border-radius:12px;border:1.5px solid var(--border);background:#F8FAFC;
-  color:#334155;font-size:12px;font-weight:800;text-align:center;cursor:pointer;
+  padding:9px 3px;border-radius:12px;border:1.5px solid var(--border);background:#F8FAFC;
+  color:#334155;font-size:11px;font-weight:800;text-align:center;cursor:pointer;line-height:1.25;
 }
 .type-pill.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.gros-box{
+  background:#F0FDF4;border:1.5px solid #86EFAC;border-radius:14px;padding:12px;margin-bottom:12px;
+}
+.gros-box-title{
+  font-size:12.5px;font-weight:800;color:#166534;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;
+}
+.gros-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
 .forfait-type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
 .forfait-type-btn{
@@ -512,10 +520,11 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
       <div class="type-pill active" id="pill-depot" onclick="choisirTypeOp('Dépôt - Transfert Monnaie')">💰 Dépôt</div>
       <div class="type-pill" id="pill-retrait" onclick="choisirTypeOp('Retrait')">💵 Retrait</div>
       <div class="type-pill" id="pill-unites" onclick="choisirTypeOp('Recharge Unités')">📱 Unités</div>
-      <div class="type-pill" id="pill-forfait" onclick="choisirTypeOp('Recharge Forfait')">📦 Forfait</div>
+      <div class="type-pill" id="pill-unites-gros" onclick="choisirTypeOp('Vente Unités Gros')">📦 Unités Gros</div>
+      <div class="type-pill" id="pill-forfait" onclick="choisirTypeOp('Recharge Forfait')">🎁 Forfait</div>
     </div>
 
-    <label>Numéro du client (10 chiffres exacts, max 10) *</label>
+    <label id="lblNumeroClient">Numéro du client (10 chiffres exacts, max 10) *</label>
     <input id="opNumero" type="tel" inputmode="numeric" maxlength="10" placeholder="Ex: 0971234567" oninput="onSaisieNumero()">
     <div class="num-status" id="msgNumero"><span>Tape le numéro (10 chiffres) : réseau détecté automatiquement</span></div>
 
@@ -530,12 +539,34 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
     </div>
 
     <div id="zoneUnites" style="display:none">
-      <label>Nombre d'unités (1 unité = 25 FC)</label>
-      <input id="opNbUnites" type="number" inputmode="numeric" placeholder="Ex: 20" oninput="onSaisieUnites()">
+      <label id="lblNbUnites">Nombre d'unités (1 unité = 25 FC)</label>
+      <input id="opNbUnites" type="number" inputmode="decimal" step="any" placeholder="Ex: 20" oninput="onSaisieUnites()">
     </div>
 
-    <label id="lblMontant">Montant (CDF) *</label>
-    <input id="opMontant" type="number" inputmode="numeric" placeholder="Ex: 10000" oninput="onSaisieMontant()">
+    <div id="zoneUnitesGros" class="gros-box" style="display:none">
+      <div class="gros-box-title">
+        <span>📦 Vente Unités Gros (4 Réseaux)</span>
+        <span class="badge b-green">1 000 u = 22 500 FC • Entier sans virgule</span>
+      </div>
+      <div class="gros-grid-2">
+        <div>
+          <label for="opGrosMontant">Montant payé (CDF) *</label>
+          <input id="opGrosMontant" type="number" inputmode="decimal" step="any" placeholder="Ex: 5422" oninput="onSaisieGrosMontant()" style="margin-bottom:4px">
+        </div>
+        <div>
+          <label for="opGrosUnites">Nombre d'unités (sans virgule) *</label>
+          <input id="opGrosUnites" type="number" inputmode="numeric" step="1" placeholder="Ex: 240" oninput="onSaisieGrosUnites()" style="margin-bottom:4px">
+        </div>
+      </div>
+      <div id="infoStockGrosReseau" style="font-size:11.5px;color:#166534;font-weight:700;margin-top:4px">
+        Conversion automatique sans virgule (ex: 240,98 → 240 unités).
+      </div>
+    </div>
+
+    <div id="zoneMontantStandard">
+      <label id="lblMontant">Montant (CDF) *</label>
+      <input id="opMontant" type="number" inputmode="numeric" placeholder="Ex: 10000" oninput="onSaisieMontant()">
+    </div>
 
     <div id="zoneForfait" style="display:none">
       <label>Mode d'activation du forfait :</label>
@@ -615,8 +646,8 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
     <details style="margin-bottom:12px;font-size:13px;color:var(--muted)">
       <summary style="cursor:pointer;font-weight:700;padding:4px 0">➕ Nom client / Autre service / Échec</summary>
       <div style="padding-top:10px">
-        <label>Nom du client (optionnel)</label>
-        <input id="opClient" placeholder="Ex: Jean...">
+        <label>Nom du client / Revendeur (optionnel)</label>
+        <input id="opClient" placeholder="Ex: Jean / Cabine...">
         <label>Autre type de service</label>
         <select id="opAutreService" onchange="choisirAutreService()">
           <option value="">-- Garder le choix principal --</option>
@@ -670,6 +701,17 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
     <div id="listeSoldesMoney"></div>
     <hr style="border:0;border-top:1px solid var(--border);margin:10px 0">
     <div id="listeSoldesUnites"></div>
+
+    <!-- BLOC REPLIABLE UNITÉS EN GROS DANS STOCK & CAISSE -->
+    <div style="margin-top:12px;padding:10px 12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:12px">
+      <details class="toggle-card" id="toggleUnitesGrosStock">
+        <summary style="color:#166534">
+          <span>📦 Unités en Gros (Stock &amp; Caisse) <span class="badge b-green" id="badgeTotalUnitesGrosStock">0 u</span></span>
+          <span class="toggle-hint">Ouverture / Fermeture</span>
+        </summary>
+        <div id="contenuUnitesGrosStock"></div>
+      </details>
+    </div>
   </div>
 
   <div class="card">
@@ -1230,7 +1272,8 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
     <label>Cible</label>
     <select id="stkCible" onchange="majChampsModalStock()">
       <option value="money">💰 Stock Mobile Money</option>
-      <option value="unites">📱 Stock Unités</option>
+      <option value="unites">📱 Stock Unités (Détail • 25 FC/u)</option>
+      <option value="unites_gros">📦 Unités Gros (1 000 u = 22 500 FC • Sans virgule)</option>
       <option value="caisse">💵 Caisse Espèces</option>
       <option value="frais">💰 Caisse Frais (Cumul)</option>
     </select>
@@ -1244,8 +1287,18 @@ table.tbl tr.tr-total-bas td{background:#082E6B;color:#fff;font-weight:800;borde
       <option value="retrancher">➖ Retrancher</option>
       <option value="remplacer">🔄 Remplacer le solde</option>
     </select>
-    <label>Montant / Quantité</label>
-    <input id="stkMontant" type="number" placeholder="Ex: 50000">
+    <label>Montant / Quantité (sans virgule pour Unités Gros)</label>
+    <input id="stkMontant" type="number" step="any" placeholder="Ex: 50000">
+    <div id="stkZoneGrosCalcul" style="display:none;background:#F0FDF4;border:1px solid #86EFAC;border-radius:10px;padding:9px 11px;margin:-4px 0 12px;font-size:12px;color:#166534">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <b>📦 Calcul Unités Gros (22,5 FC/u • Entier)</b>
+        <span id="stkEquivalentGros">0 u • 0 CDF</span>
+      </div>
+      <div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+        <label for="stkGrosMontantCdf" style="margin:0;color:#166534;white-space:nowrap">Montant CDF :</label>
+        <input id="stkGrosMontantCdf" type="number" inputmode="decimal" step="any" placeholder="Ex: 5422" oninput="onSaisieStkGrosCdf()" style="margin:0;padding:8px;font-size:13px">
+      </div>
+    </div>
     <label>Motif *</label>
     <input id="stkMotif" placeholder="Ex: Approvisionnement Patron...">
     <label>Ton code secret *</label>
@@ -1571,9 +1624,20 @@ var enAttenteSync = JSON.parse(localStorage.getItem('rtk_queue_sync') || '[]');
 var NUMERO_PATRON_WHATSAPP = "243971986598";
 var MESSAGE_ENCOURAGEMENT = "💪 Bravo à toute l'équipe RTK ! Chaque effort compte. Rendez-vous demain encore plus forts !";
 var PRIX_UNITE_FC = 25;
+var PRIX_UNITE_GROS_FC = 22.5; // 1000 unités = 22 500 FC
+var DUREE_AFFICHAGE_CLOTURE_MS = 10 * 60 * 1000; // 10 minutes
+var timerMasquageCloture = null;
 var jourSelectionneHistorique = null;
 var filtreListeForfaitsActif = 'TOUS';
 var sourceForfaitActive = 'SIM_MONEY';
+
+/* Utilitaire de conversion entière sans virgule pour les unités en gros */
+function convertirUnitesGrosSansVirgule(val){
+  var num = Number(val);
+  if(isNaN(num) || !isFinite(num) || num <= 0) return 0;
+  // Tolérance flottante minimale (ex: 1000.0000000001 -> 1000) avant troncature entière
+  return Math.floor(num + 1e-9);
+}
 
 function majStatutSync(txt){
   var b1 = document.getElementById('syncBadge');
@@ -1623,7 +1687,7 @@ function normaliserForfaits(liste){
       else if(n.indexOf('min') !== -1) t = 'Minutes';
       else t = 'Internet';
     }
-    return { type: t, nom: f.nom, prix: Number(f.prix || 0), icone: f.icone || (t==='SMS'?'💬':(t==='Minutes'?'📞':'🌐')) };
+    return { type: t, nom: f.nom, prix: Number(f.prix || 0), icone: f.icone || (t==='SMS'?'💬':(t==='Minutes'?'📞':'??')) };
   });
 }
 var forfaitsConfig = normaliserForfaits(JSON.parse(localStorage.getItem('rtk_forfaits_config') || 'null') || forfaitsDefaut);
@@ -1702,6 +1766,7 @@ function libelleOperationAvecReseau(service, detail){
   if(!det) return srv;
   if(srv === 'Dépôt - Transfert Monnaie') return 'Dépôt • ' + det;
   if(srv === 'Retrait') return 'Retrait • ' + det;
+  if(srv === 'Vente Unités Gros') return 'Unités Gros • ' + det;
   return srv + ' • ' + det;
 }
 
@@ -1712,6 +1777,45 @@ function notifier(msg){
   el.style.display = 'block';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.style.display = 'none'; }, 2600);
+}
+
+/* ============================================================================
+   GESTION AFFICHAGE MESSAGE CLÔTURE (DISPARAÎT APRÈS 10 MINUTES)
+   ============================================================================ */
+function getTimestampCloture(clot){
+  if(!clot) return 0;
+  if(typeof clot.timestamp === 'number' && clot.timestamp > 0) return clot.timestamp;
+  if(typeof clot.id === 'number' && clot.id > 1000000000000) return clot.id;
+  return 0;
+}
+
+function majVisibiliteAlerteCloture(){
+  var alerte = document.getElementById('alerteCloture');
+  if(!alerte) return;
+  clearTimeout(timerMasquageCloture);
+
+  var derniereClot = cloturesEquipe.length ? cloturesEquipe[cloturesEquipe.length - 1] : null;
+  if(!derniereClot){
+    alerte.style.display = 'none';
+    return;
+  }
+
+  var tsClot = getTimestampCloture(derniereClot);
+  var ecouleMs = tsClot > 0 ? (Date.now() - tsClot) : 0;
+
+  if(tsClot > 0 && ecouleMs >= DUREE_AFFICHAGE_CLOTURE_MS){
+    alerte.style.display = 'none';
+  } else {
+    alerte.style.display = 'block';
+    alerte.innerHTML = '🔒 Clôture du ' + derniereClot.date + ' par ' + derniereClot.cloturePar + ' (' + derniereClot.heure + ') • Total: ' + Number(derniereClot.totalMontant).toLocaleString() + ' CDF<br><span style="color:#065F46">' + derniereClot.message + '</span>';
+    if(tsClot > 0){
+      var restantMs = Math.max(500, DUREE_AFFICHAGE_CLOTURE_MS - ecouleMs);
+      timerMasquageCloture = setTimeout(function(){
+        var el = document.getElementById('alerteCloture');
+        if(el) el.style.display = 'none';
+      }, restantMs);
+    }
+  }
 }
 
 /* ============================================================================
@@ -2389,7 +2493,9 @@ function peuplerSelectReseau(modeMoney){
   if(lblRes){
     lblRes.textContent = modeMoney
       ? 'Réseau Mobile Money (Airtel Money, Orange Money, M-Pesa Vodacom, Africell Money) *'
-      : 'Réseau Télécom (auto-détecté)';
+      : (typeOpActuel === 'Vente Unités Gros'
+          ? 'Réseau Unités Gros (Airtel, Orange, Vodacom, Africell) *'
+          : 'Réseau Télécom (auto-détecté)');
   }
 }
 
@@ -2461,14 +2567,22 @@ function choisirTypeOp(type){
   document.getElementById('pill-depot').classList.toggle('active', type === 'Dépôt - Transfert Monnaie');
   document.getElementById('pill-retrait').classList.toggle('active', type === 'Retrait');
   document.getElementById('pill-unites').classList.toggle('active', type === 'Recharge Unités');
+  document.getElementById('pill-unites-gros').classList.toggle('active', type === 'Vente Unités Gros');
   document.getElementById('pill-forfait').classList.toggle('active', type === 'Recharge Forfait');
 
   var estMoney = (type === 'Dépôt - Transfert Monnaie' || type === 'Retrait');
-  var estTelecom = estMoney || type === 'Recharge Unités' || type === 'Recharge Forfait';
+  var estGros = (type === 'Vente Unités Gros');
+  var estTelecom = estMoney || type === 'Recharge Unités' || estGros || type === 'Recharge Forfait';
 
   document.getElementById('zoneReseau').style.display = estTelecom ? 'block' : 'none';
   document.getElementById('zoneUnites').style.display = (type === 'Recharge Unités') ? 'block' : 'none';
+  document.getElementById('zoneUnitesGros').style.display = estGros ? 'block' : 'none';
+  document.getElementById('zoneMontantStandard').style.display = estGros ? 'none' : 'block';
   document.getElementById('zoneForfait').style.display = (type === 'Recharge Forfait') ? 'block' : 'none';
+
+  document.getElementById('lblNumeroClient').textContent = estGros
+    ? 'Numéro du revendeur / client gros (10 chiffres) *'
+    : 'Numéro du client (10 chiffres exacts, max 10) *';
 
   document.getElementById('lblMontant').textContent = (type === 'Recharge Forfait')
     ? 'Montant payé par le client (CDF) * — ou choisis dans la liste filtrée'
@@ -2484,6 +2598,8 @@ function choisirTypeOp(type){
     rendreGestionForfaits();
   } else if(type === 'Recharge Unités'){
     onSaisieMontant();
+  } else if(estGros){
+    onSaisieGrosMontant();
   } else {
     majFraisEtResume();
   }
@@ -2495,9 +2611,11 @@ function choisirAutreService(){
   if(!val){ choisirTypeOp('Dépôt - Transfert Monnaie'); return; }
   typeOpActuel = val;
   majAlerteHonneteDepotRetrait();
-  ['pill-depot','pill-retrait','pill-unites','pill-forfait'].forEach(function(id){ document.getElementById(id).classList.remove('active'); });
+  ['pill-depot','pill-retrait','pill-unites','pill-unites-gros','pill-forfait'].forEach(function(id){ document.getElementById(id).classList.remove('active'); });
   document.getElementById('zoneReseau').style.display = 'none';
   document.getElementById('zoneUnites').style.display = 'none';
+  document.getElementById('zoneUnitesGros').style.display = 'none';
+  document.getElementById('zoneMontantStandard').style.display = 'block';
   document.getElementById('zoneForfait').style.display = 'none';
   document.getElementById('lblMontant').textContent = 'Montant (CDF) *';
   majFraisEtResume();
@@ -2556,9 +2674,13 @@ function validerCoherenceNumero(){
   msg.className = 'num-status ok';
 }
 
+/* ============================================================================
+   CALCUL BIDIRECTIONNEL UNITÉS DÉTAIL (25 FC) ET UNITÉS GROS (22,5 FC • ENTIER)
+   ============================================================================ */
 function onSaisieUnites(){
-  var u = Number(document.getElementById('opNbUnites').value || 0);
-  document.getElementById('opMontant').value = u > 0 ? (u * PRIX_UNITE_FC) : '';
+  var rawU = document.getElementById('opNbUnites').value;
+  var u = Number(rawU || 0);
+  document.getElementById('opMontant').value = (rawU !== '' && u > 0) ? Math.round(u * PRIX_UNITE_FC * 100) / 100 : '';
   majFraisEtResume();
 }
 
@@ -2566,9 +2688,40 @@ function onSaisieMontant(){
   if(typeOpActuel === 'Recharge Unités'){
     var rawMontant = document.getElementById('opMontant').value;
     var mVal = Number(rawMontant || 0);
-    document.getElementById('opNbUnites').value = (rawMontant !== '' && mVal > 0) ? Math.floor(mVal / PRIX_UNITE_FC) : '';
+    document.getElementById('opNbUnites').value = (rawMontant !== '' && mVal > 0) ? Math.round((mVal / PRIX_UNITE_FC) * 100) / 100 : '';
   } else if(typeOpActuel === 'Recharge Forfait'){
     detecterForfaitDepuisMontant();
+  }
+  majFraisEtResume();
+}
+
+function onSaisieGrosMontant(){
+  var rawM = document.getElementById('opGrosMontant').value;
+  var mVal = Number(rawM || 0);
+  var inpU = document.getElementById('opGrosUnites');
+  if(rawM !== '' && mVal > 0){
+    var nbUEntier = convertirUnitesGrosSansVirgule(mVal / PRIX_UNITE_GROS_FC);
+    inpU.value = nbUEntier;
+  } else {
+    inpU.value = '';
+  }
+  majFraisEtResume();
+}
+
+function onSaisieGrosUnites(){
+  var rawU = document.getElementById('opGrosUnites').value;
+  var inpM = document.getElementById('opGrosMontant');
+  var inpU = document.getElementById('opGrosUnites');
+  if(rawU !== '' && Number(rawU) > 0){
+    var uEntier = convertirUnitesGrosSansVirgule(rawU);
+    if(String(uEntier) !== String(rawU).trim()){
+      inpU.value = uEntier;
+    }
+    var mCalc = Math.round((uEntier * PRIX_UNITE_GROS_FC) * 100) / 100;
+    inpM.value = mCalc;
+  } else {
+    if(rawU !== '') inpU.value = '';
+    inpM.value = '';
   }
   majFraisEtResume();
 }
@@ -2610,8 +2763,17 @@ function majFraisEtResume(){
   } else if(typeOpActuel === 'Retrait'){
     strip.innerHTML = '<span>Réseau : <b>' + resSelect + '</b> • Frais retrait :</span><span>0 CDF (Gratuit)</span>';
   } else if(typeOpActuel === 'Recharge Unités'){
-    var nbU = m > 0 ? Math.floor(m / PRIX_UNITE_FC) : 0;
-    strip.innerHTML = '<span>Unités calculées (1 u = ' + PRIX_UNITE_FC + ' FC) :</span><span>' + nbU.toLocaleString() + ' u</span>';
+    var nbU = m > 0 ? Math.round((m / PRIX_UNITE_FC) * 100) / 100 : 0;
+    strip.innerHTML = '<span>Unités détail (1 u = ' + PRIX_UNITE_FC + ' FC) :</span><span>' + nbU.toLocaleString() + ' u</span>';
+  } else if(typeOpActuel === 'Vente Unités Gros'){
+    var mGros = Number(document.getElementById('opGrosMontant').value || 0);
+    var uGros = convertirUnitesGrosSansVirgule(document.getElementById('opGrosUnites').value || 0);
+    var dispStockEntier = convertirUnitesGrosSansVirgule(stockUnites[resSelect] || 0);
+    var infoGrosEl = document.getElementById('infoStockGrosReseau');
+    if(infoGrosEl){
+      infoGrosEl.textContent = '📲 Stock gros ' + resSelect + ' : ' + dispStockEntier.toLocaleString() + ' u (sans virgule) • 1 000 u = 22 500 FC';
+    }
+    strip.innerHTML = '<span>Gros <b>' + resSelect + '</b> (' + uGros.toLocaleString() + ' u) :</span><span>' + mGros.toLocaleString() + ' CDF</span>';
   } else if(typeOpActuel === 'Recharge Forfait'){
     var rawVal = document.getElementById('opChoixForfait').value || '';
     var parts = rawVal.split(' | ');
@@ -2648,8 +2810,27 @@ function enregistrerOperation(){
     if(resChoisi.indexOf(det) === -1){ jouerTonalite('erreur'); alert('❌ Le numéro est ' + det + ', pas ' + resChoisi); return; }
   }
 
-  var m = Number(document.getElementById('opMontant').value || 0);
-  if(!m || m <= 0){ jouerTonalite('erreur'); alert('❌ Saisis un montant valide'); return; }
+  var estGros = (typeOpActuel === 'Vente Unités Gros');
+  var m = estGros
+    ? Number(document.getElementById('opGrosMontant').value || 0)
+    : Number(document.getElementById('opMontant').value || 0);
+  var nbUnitesGros = estGros ? convertirUnitesGrosSansVirgule(document.getElementById('opGrosUnites').value || 0) : 0;
+
+  if(estGros){
+    if((!nbUnitesGros || nbUnitesGros <= 0) && m > 0){
+      nbUnitesGros = convertirUnitesGrosSansVirgule(m / PRIX_UNITE_GROS_FC);
+    }
+    if(nbUnitesGros > 0 && (!m || m <= 0)){
+      m = Math.round((nbUnitesGros * PRIX_UNITE_GROS_FC) * 100) / 100;
+    }
+  }
+
+  if(!m || m <= 0 || isNaN(m)){ jouerTonalite('erreur'); alert('❌ Saisis un montant valide'); return; }
+  if(estGros && (!nbUnitesGros || nbUnitesGros <= 0 || isNaN(nbUnitesGros))){
+    jouerTonalite('erreur');
+    alert('❌ Saisis un nombre d\'unités gros valide (au moins 1 unité entière sans virgule)');
+    return;
+  }
 
   var frais = (typeOpActuel === 'Dépôt - Transfert Monnaie') ? calculerFrais(m) : 0;
   var reseau = estTelecom ? document.getElementById('opReseau').value : '';
@@ -2660,9 +2841,11 @@ function enregistrerOperation(){
   var compteSimMoneyUtilise = '';
 
   if(typeOpActuel === 'Recharge Unités'){
-    var nbU = Math.floor(m / PRIX_UNITE_FC);
+    var nbU = Math.round((m / PRIX_UNITE_FC) * 100) / 100;
     document.getElementById('opNbUnites').value = nbU;
     detail = reseau + ' • ' + nbU + ' unités';
+  } else if(estGros){
+    detail = reseau + ' • ' + nbUnitesGros.toLocaleString() + ' unités gros (sans virgule)';
   } else if(typeOpActuel === 'Recharge Forfait'){
     var rawF = document.getElementById('opChoixForfait').value || '';
     var pF = rawF.split(' | ');
@@ -2710,10 +2893,50 @@ function enregistrerOperation(){
       localStorage.setItem('rtk_caisse_historique', JSON.stringify(caisseHistorique));
       localStorage.setItem('rtk_stock_historique', JSON.stringify(stockHistorique));
     } else if(typeOpActuel === 'Recharge Unités'){
-      var nbUnit = Math.floor(m / PRIX_UNITE_FC);
+      var nbUnit = Math.round((m / PRIX_UNITE_FC) * 100) / 100;
       if((stockUnites[reseau] || 0) < nbUnit){ jouerTonalite('erreur'); alert('⛔ Stock unités ' + reseau + ' insuffisant !'); return; }
-      stockUnites[reseau] -= nbUnit;
+      stockUnites[reseau] = Math.round((Number(stockUnites[reseau]) - nbUnit) * 100) / 100;
       soldeApresMvt = 'Reste ' + reseau + ': ' + Number(stockUnites[reseau]).toLocaleString() + ' u (' + (Number(stockUnites[reseau])*PRIX_UNITE_FC).toLocaleString() + ' FC)';
+    } else if(estGros){
+      var avUnitesGros = Number(stockUnites[reseau] || 0);
+      if(avUnitesGros < nbUnitesGros){
+        jouerTonalite('erreur');
+        alert('⛔ Stock unités ' + reseau + ' insuffisant (' + convertirUnitesGrosSansVirgule(avUnitesGros).toLocaleString() + ' u disponibles) !');
+        return;
+      }
+      var resteGrosEntier = convertirUnitesGrosSansVirgule(avUnitesGros - nbUnitesGros);
+      stockUnites[reseau] = resteGrosEntier;
+      var avCaisseGros = caisse;
+      caisse = Math.round((caisse + m) * 100) / 100;
+      soldeApresMvt = 'Caisse: ' + caisse.toLocaleString() + ' FC | Reste gros ' + reseau + ': ' + resteGrosEntier.toLocaleString() + ' u';
+      stockHistorique.push({
+        id: 'gros_stk_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+        qui: emp.nom,
+        action: 'vente_gros',
+        type: 'unites_gros',
+        reseau: reseau + ' (Unités Gros)',
+        montant: nbUnitesGros,
+        motif: 'Vente Unités Gros ' + reseau + ' (' + n + ') • ' + m.toLocaleString() + ' CDF',
+        avant: convertirUnitesGrosSansVirgule(avUnitesGros),
+        apres: resteGrosEntier,
+        date: dateAujourdhui(),
+        heure: heureActuelle()
+      });
+      caisseHistorique.push({
+        id: 'cai_gros_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+        qui: emp.nom,
+        action: 'ajouter',
+        montant: m,
+        reseau: reseau,
+        motif: 'Vente Unités Gros ' + reseau + ' (' + nbUnitesGros.toLocaleString() + ' u • ' + n + ')',
+        avant: avCaisseGros,
+        apres: caisse,
+        date: dateAujourdhui(),
+        heure: heureActuelle()
+      });
+      localStorage.setItem('rtk_caisse', String(caisse));
+      localStorage.setItem('rtk_caisse_historique', JSON.stringify(caisseHistorique));
+      localStorage.setItem('rtk_stock_historique', JSON.stringify(stockHistorique));
     } else if(typeOpActuel === 'Recharge Forfait' && sourceForfaitActive === 'SIM_MONEY'){
       var avSmForfait = Number(stockMoney[compteSimMoneyUtilise] || 0);
       if(avSmForfait < m){
@@ -2764,6 +2987,7 @@ function enregistrerOperation(){
   var obj = {
     id: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
     client: clientNom, numero: n, service: typeOpActuel, reseau: reseau, montant: m,
+    unitesGros: estGros ? nbUnitesGros : 0,
     frais: estEchec ? 0 : frais, heure: heureActuelle(), vendeur: emp.nom,
     vendeurCode: emp.code, detail: detail, date: dateAujourdhui(), raison: estEchec ? raison : '',
     soldeApres: soldeApresMvt,
@@ -2811,6 +3035,8 @@ function reinitialiserFormOp(){
   document.getElementById('opNumero').value = '';
   document.getElementById('opMontant').value = '';
   document.getElementById('opNbUnites').value = '';
+  document.getElementById('opGrosMontant').value = '';
+  document.getElementById('opGrosUnites').value = '';
   document.getElementById('opClient').value = '';
   document.getElementById('opEstEchec').checked = false;
   document.getElementById('zoneRaisonEchec').style.display = 'none';
@@ -2822,6 +3048,8 @@ function reinitialiserFormOp(){
 function ouvrirModalStock(){
   if(verifierBlocage()) return;
   document.getElementById('stkMontant').value = '';
+  var inpCdf = document.getElementById('stkGrosMontantCdf');
+  if(inpCdf) inpCdf.value = '';
   document.getElementById('stkMotif').value = '';
   document.getElementById('stkCode').value = '';
   majChampsModalStock();
@@ -2832,12 +3060,57 @@ function majChampsModalStock(){
   var cible = document.getElementById('stkCible').value;
   var zone = document.getElementById('stkZoneReseau');
   var sel = document.getElementById('stkReseau');
-  if(cible === 'caisse' || cible === 'frais'){ zone.style.display = 'none'; return; }
+  var zoneGros = document.getElementById('stkZoneGrosCalcul');
+  var inpM = document.getElementById('stkMontant');
+
+  if(cible === 'caisse' || cible === 'frais'){
+    zone.style.display = 'none';
+    if(zoneGros) zoneGros.style.display = 'none';
+    if(inpM) inpM.placeholder = 'Ex: 50000';
+    return;
+  }
+
   zone.style.display = 'block';
-  sel.innerHTML = cible === 'money'
-    ? '<option value="Airtel Money">Airtel Money</option><option value="Orange Money">Orange Money</option><option value="M-Pesa Vodacom">M-Pesa Vodacom</option><option value="Africell Money">Africell Money</option>'
-    : '<option value="Airtel">Airtel</option><option value="Orange">Orange</option><option value="Vodacom">Vodacom</option><option value="Africell">Africell</option>';
+  if(cible === 'money'){
+    sel.innerHTML = '<option value="Airtel Money">Airtel Money</option><option value="Orange Money">Orange Money</option><option value="M-Pesa Vodacom">M-Pesa Vodacom</option><option value="Africell Money">Africell Money</option>';
+    if(zoneGros) zoneGros.style.display = 'none';
+    if(inpM) inpM.placeholder = 'Ex: 50000';
+  } else {
+    sel.innerHTML = '<option value="Airtel">Airtel</option><option value="Orange">Orange</option><option value="Vodacom">Vodacom</option><option value="Africell">Africell</option>';
+    if(zoneGros) zoneGros.style.display = (cible === 'unites_gros') ? 'block' : 'none';
+    if(inpM) inpM.placeholder = (cible === 'unites_gros') ? 'Ex: 240 (unités gros sans virgule)' : 'Ex: 500 (unités)';
+    majAffichageStkGros();
+  }
 }
+
+function majAffichageStkGros(){
+  var inpM = document.getElementById('stkMontant');
+  var uEntier = convertirUnitesGrosSansVirgule(inpM ? inpM.value : 0);
+  if(inpM && inpM.value !== '' && Number(inpM.value) > 0 && String(uEntier) !== String(inpM.value).trim()){
+    inpM.value = uEntier;
+  }
+  var cdf = Math.round(uEntier * PRIX_UNITE_GROS_FC * 100) / 100;
+  var txt = document.getElementById('stkEquivalentGros');
+  var inpCdf = document.getElementById('stkGrosMontantCdf');
+  if(txt) txt.textContent = uEntier.toLocaleString() + ' u • ' + cdf.toLocaleString() + ' CDF';
+  if(inpCdf && document.activeElement !== inpCdf){
+    inpCdf.value = uEntier > 0 ? cdf : '';
+  }
+}
+
+function onSaisieStkGrosCdf(){
+  var cdf = Number(document.getElementById('stkGrosMontantCdf').value || 0);
+  var uEntier = cdf > 0 ? convertirUnitesGrosSansVirgule(cdf / PRIX_UNITE_GROS_FC) : 0;
+  document.getElementById('stkMontant').value = cdf > 0 ? uEntier : '';
+  var txt = document.getElementById('stkEquivalentGros');
+  if(txt) txt.textContent = uEntier.toLocaleString() + ' u • ' + cdf.toLocaleString() + ' CDF';
+}
+
+document.addEventListener('input', function(e){
+  if(e.target && e.target.id === 'stkMontant' && document.getElementById('stkCible').value === 'unites_gros'){
+    majAffichageStkGros();
+  }
+});
 
 function validerAjustementStockCaisse(){
   if(verifierBlocage()) return;
@@ -2848,7 +3121,8 @@ function validerAjustementStockCaisse(){
   var action = document.getElementById('stkAction').value;
   var reseau = document.getElementById('stkReseau').value;
   var rawM = document.getElementById('stkMontant').value.trim();
-  var m = Number(rawM);
+  var estGrosCible = (cible === 'unites_gros');
+  var m = estGrosCible ? convertirUnitesGrosSansVirgule(rawM) : Number(rawM);
   var motif = document.getElementById('stkMotif').value.trim();
   var montantValide = (action === 'remplacer') ? (rawM !== '' && !isNaN(m) && m >= 0) : (!isNaN(m) && m > 0);
   if(!montantValide || !motif){ jouerTonalite('erreur'); alert('❌ Montant et motif requis'); return; }
@@ -2878,10 +3152,45 @@ function validerAjustementStockCaisse(){
     localStorage.setItem('rtk_caisse', String(caisse));
     localStorage.setItem('rtk_stock_historique', JSON.stringify(stockHistorique));
   } else {
-    var avU = stockUnites[reseau] || 0;
+    var avU = Number(stockUnites[reseau] || 0);
     if(action === 'retrancher' && m > avU){ jouerTonalite('erreur'); alert('⛔ Stock unités insuffisant'); return; }
-    stockUnites[reseau] = action === 'ajouter' ? avU + m : (action === 'retrancher' ? avU - m : m);
-    stockHistorique.push({ id: 'stk_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), qui: emp.nom, action: action, type: 'unites', reseau: reseau + ' (Unités)', montant: m, motif: motif, avant: avU, apres: stockUnites[reseau], date: dateAujourdhui(), heure: heureActuelle() });
+    var nouveauSoldeU = action === 'ajouter' ? (avU + m) : (action === 'retrancher' ? (avU - m) : m);
+    if(estGrosCible){
+      nouveauSoldeU = convertirUnitesGrosSansVirgule(nouveauSoldeU);
+    }
+    stockUnites[reseau] = nouveauSoldeU;
+
+    var diffUnites = estGrosCible
+      ? convertirUnitesGrosSansVirgule(Math.abs(nouveauSoldeU - convertirUnitesGrosSansVirgule(avU)))
+      : 0;
+    var signeDiff = (nouveauSoldeU - convertirUnitesGrosSansVirgule(avU));
+    if(estGrosCible && diffUnites > 0){
+      var valeurCdfGros = Math.round(diffUnites * PRIX_UNITE_GROS_FC * 100) / 100;
+      var avCaisseGros = caisse;
+      if(signeDiff > 0){
+        caisse = Math.max(0, Math.round((caisse - valeurCdfGros) * 100) / 100);
+        caisseHistorique.push({ id: 'cai_gros_adj_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), qui: emp.nom, action: 'retrancher', montant: valeurCdfGros, reseau: reseau, motif: 'Achat Unités Gros ' + reseau + ' (' + diffUnites.toLocaleString() + ' u • ' + motif + ')', avant: avCaisseGros, apres: caisse, date: dateAujourdhui(), heure: heureActuelle() });
+      } else {
+        caisse = Math.round((caisse + valeurCdfGros) * 100) / 100;
+        caisseHistorique.push({ id: 'cai_gros_adj_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), qui: emp.nom, action: 'ajouter', montant: valeurCdfGros, reseau: reseau, motif: 'Sortie Unités Gros ' + reseau + ' (' + diffUnites.toLocaleString() + ' u • ' + motif + ')', avant: avCaisseGros, apres: caisse, date: dateAujourdhui(), heure: heureActuelle() });
+      }
+      localStorage.setItem('rtk_caisse', String(caisse));
+      localStorage.setItem('rtk_caisse_historique', JSON.stringify(caisseHistorique));
+    }
+
+    stockHistorique.push({
+      id: 'stk_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),
+      qui: emp.nom,
+      action: action,
+      type: estGrosCible ? 'unites_gros' : 'unites',
+      reseau: reseau + (estGrosCible ? ' (Unités Gros)' : ' (Unités)'),
+      montant: m,
+      motif: motif + (estGrosCible ? ' • Tarif gros 22,5 FC/u (sans virgule)' : ''),
+      avant: estGrosCible ? convertirUnitesGrosSansVirgule(avU) : avU,
+      apres: stockUnites[reseau],
+      date: dateAujourdhui(),
+      heure: heureActuelle()
+    });
     localStorage.setItem('rtk_stockUnites', JSON.stringify(stockUnites));
     localStorage.setItem('rtk_stock_historique', JSON.stringify(stockHistorique));
   }
@@ -3115,12 +3424,25 @@ function cloturerJourneeEquipe(){
     totNb += nb; totM += m; totF += f;
   });
   if(!patron && deblocagesUrgenceJour[auj]){ delete deblocagesUrgenceJour[auj]; localStorage.setItem('rtk_deblocages_urgence', JSON.stringify(deblocagesUrgenceJour)); }
-  cloturesEquipe.push({ id: Date.now(), date: auj, heure: heureActuelle(), cloturePar: u, clotureParRole: patron ? 'PATRON' : 'EMPLOYE', stats: stats, totalNb: totNb, totalMontant: totM, totalFrais: totF, message: MESSAGE_ENCOURAGEMENT });
+  var maintenantTs = Date.now();
+  cloturesEquipe.push({
+    id: maintenantTs,
+    timestamp: maintenantTs,
+    date: auj,
+    heure: heureActuelle(),
+    cloturePar: u,
+    clotureParRole: patron ? 'PATRON' : 'EMPLOYE',
+    stats: stats,
+    totalNb: totNb,
+    totalMontant: totM,
+    totalFrais: totF,
+    message: MESSAGE_ENCOURAGEMENT
+  });
   localStorage.setItem('rtk_clotures_equipe', JSON.stringify(cloturesEquipe));
   pousserVersCloud(true);
   jouerTonalite('cloture');
   afficher();
-  notifier('🔒 Journée clôturée');
+  notifier('🔒 Journée clôturée (message affiché pendant 10 min)');
 }
 
 function envoyerRemarque(){
@@ -3244,6 +3566,7 @@ function ouvrirRapport(dateCible){
   var totDepots = 0, nbDepots = 0;
   var totRetraits = 0, nbRetraits = 0;
   var totUnites = 0, nbUnites = 0;
+  var totUnitesGros = 0, nbUnitesGros = 0, qteUnitesGros = 0;
   var totForfait = 0, nbForfait = 0;
   var totAutres = 0, nbAutres = 0;
   var totFraisOps = 0, fraisDepot = 0;
@@ -3253,6 +3576,13 @@ function ouvrirRapport(dateCible){
     'Orange Money': { depot: 0, retrait: 0, nbDepot: 0, nbRetrait: 0 },
     'M-Pesa Vodacom': { depot: 0, retrait: 0, nbDepot: 0, nbRetrait: 0 },
     'Africell Money': { depot: 0, retrait: 0, nbDepot: 0, nbRetrait: 0 }
+  };
+
+  var parReseauGros = {
+    'Airtel': { unites: 0, montant: 0 },
+    'Orange': { unites: 0, montant: 0 },
+    'Vodacom': { unites: 0, montant: 0 },
+    'Africell': { unites: 0, montant: 0 }
   };
 
   var totalParEmploye = {};
@@ -3282,6 +3612,17 @@ function ouvrirRapport(dateCible){
       if(cleRes){ parReseauMoney[cleRes].retrait += m; parReseauMoney[cleRes].nbRetrait++; }
     } else if(v.service === 'Recharge Unités'){
       totUnites += m; nbUnites++;
+    } else if(v.service === 'Vente Unités Gros'){
+      var uG = convertirUnitesGrosSansVirgule(v.unitesGros || (m / PRIX_UNITE_GROS_FC) || 0);
+      totUnitesGros += m;
+      nbUnitesGros++;
+      qteUnitesGros = convertirUnitesGrosSansVirgule(qteUnitesGros + uG);
+      Object.keys(parReseauGros).forEach(function(rg){
+        if(resOp.indexOf(rg) !== -1){
+          parReseauGros[rg].unites = convertirUnitesGrosSansVirgule(parReseauGros[rg].unites + uG);
+          parReseauGros[rg].montant += m;
+        }
+      });
     } else if(v.service === 'Recharge Forfait'){
       totForfait += m; nbForfait++;
     } else {
@@ -3292,7 +3633,7 @@ function ouvrirRapport(dateCible){
   var fraisHistJour = calculerFraisJourDepuisHistorique(jour);
   var totFraisAffichage = Math.max(totFraisOps, fraisHistJour);
 
-  var totalGeneralOperations = totMonnaie + totUnites + totForfait + totAutres;
+  var totalGeneralOperations = totMonnaie + totUnites + totUnitesGros + totForfait + totAutres;
   var totalGeneralEmployes = Object.keys(totalParEmploye).reduce(function(acc, k){ return acc + Number(totalParEmploye[k] || 0); }, 0);
 
   var reseauxMoney = ['Airtel Money','Orange Money','M-Pesa Vodacom','Africell Money'];
@@ -3315,8 +3656,10 @@ function ouvrirRapport(dateCible){
     var nbU = Number(stockUnites[u] || 0);
     var valFc = nbU * PRIX_UNITE_FC;
     totalUnitesFc += valFc;
-    lignesUnitesHtml += '<div class="rapport-line"><span>• ' + u + ' (' + nbU.toLocaleString() + ' u × 25 FC)</span><b>' + valFc.toLocaleString() + ' CDF</b></div>';
-    lignesUnitesTxt += "  - " + u + " (" + nbU.toLocaleString() + " u × 25 FC) : " + valFc.toLocaleString() + " CDF\n";
+    var gInfo = parReseauGros[u];
+    var grosTag = (gInfo && gInfo.unites > 0) ? (' • Gros vendu: ' + gInfo.unites.toLocaleString() + ' u (' + gInfo.montant.toLocaleString() + ' FC)') : '';
+    lignesUnitesHtml += '<div class="rapport-line"><span>• ' + u + ' (' + nbU.toLocaleString() + ' u × 25 FC)' + (grosTag ? '<small style="display:inline;color:#166534">' + grosTag + '</small>' : '') + '</span><b>' + valFc.toLocaleString() + ' CDF</b></div>';
+    lignesUnitesTxt += "  - " + u + " (" + nbU.toLocaleString() + " u × 25 FC) : " + valFc.toLocaleString() + " CDF" + grosTag + "\n";
   });
 
   var caisseVal = Number(caisse || 0);
@@ -3332,6 +3675,7 @@ function ouvrirRapport(dateCible){
     "💳 *Frais du jour (" + jour + ") : " + totFraisAffichage.toLocaleString() + " CDF*\n" +
     "📉 *Pertes du mois (" + totPertes.moisCle + ") : " + totPertes.totalCDF.toLocaleString() + " CDF | " + totPertes.totalUSD.toLocaleString() + " USD*\n" +
     "💵 *Retraits du jour (" + jour + ") : " + totRetraits.toLocaleString() + " CDF (" + nbRetraits + " op.)*\n" +
+    "📦 *Vente Unités Gros (" + jour + ") : " + qteUnitesGros.toLocaleString() + " u = " + totUnitesGros.toLocaleString() + " CDF (" + nbUnitesGros + " op.)*\n" +
     "-----------------------------\n" +
     "📲 *SOLDES SIM MONEY (4 RÉSEAUX) :*\n" + lignesMoneyTxt +
     "➡️ *Total SIM Money : " + totalSimMoney.toLocaleString() + " CDF*\n" +
@@ -3375,8 +3719,9 @@ function ouvrirRapport(dateCible){
     '<div class="rapport-line"><span>💰 Mouvement Monnaie (' + nbMonnaie + ')</span><b>' + totMonnaie.toLocaleString() + ' CDF</b></div>' +
     '<div class="rapport-line" style="padding-left:12px;font-size:12px"><span>↳ Dépôts (' + nbDepots + ')</span><b>' + totDepots.toLocaleString() + ' CDF</b></div>' +
     '<div class="rapport-line" style="padding-left:12px;font-size:12px"><span>↳ Retraits (' + nbRetraits + ')</span><b>' + totRetraits.toLocaleString() + ' CDF</b></div>' +
-    '<div class="rapport-line"><span>📱 Mouvement Unités (' + nbUnites + ')</span><b>' + totUnites.toLocaleString() + ' CDF</b></div>' +
-    '<div class="rapport-line"><span>📦 Mouvement Forfait (' + nbForfait + ')</span><b>' + totForfait.toLocaleString() + ' CDF</b></div>' +
+    '<div class="rapport-line"><span>📱 Mouvement Unités Détail (' + nbUnites + ')</span><b>' + totUnites.toLocaleString() + ' CDF</b></div>' +
+    '<div class="rapport-line" style="color:#166534;background:#F0FDF4;padding:5px 6px;border-radius:6px"><span>📦 Vente Unités Gros (' + nbUnitesGros + ' op. • ' + qteUnitesGros.toLocaleString() + ' u)</span><b>' + totUnitesGros.toLocaleString() + ' CDF</b></div>' +
+    '<div class="rapport-line"><span>🎁 Mouvement Forfait (' + nbForfait + ')</span><b>' + totForfait.toLocaleString() + ' CDF</b></div>' +
     (nbAutres > 0 ? '<div class="rapport-line"><span>🔧 Autres (' + nbAutres + ')</span><b>' + totAutres.toLocaleString() + ' CDF</b></div>' : '') +
     '<div class="rapport-total"><span>🏆 TOTAL OPÉRATIONS (' + jour + ')</span><span>' + totalGeneralOperations.toLocaleString() + ' CDF</span></div>' +
     '</div>';
@@ -3509,1529 +3854,1500 @@ function rendreGestionForfaits(){
     var i = p.index;
     return '<div class="forfait-list-item">' +
       '<div><b>' + (f.icone || '📦') + ' [' + f.type + '] ' + f.nom + '</b>' +
-      '<small style="display:block;color:var(--primary-dark);font-weight:800">' + Number(f.prix).toLocaleString() + ' CDF</small></div>' +
+      '<small style="display:block;color:var(--primary-dark);font-weight:700">' + Number(f.prix || 0).toLocaleString() + ' CDF</small></div>' +
       '<div class="forfait-actions">' +
-      '<button type="button" class="btn-sm btn-soft" onclick="preparerEditionForfait(' + i + ')">✏️ Modifier</button>' +
-      '<button type="button" class="btn-sm btn-red" onclick="supprimerForfait(' + i + ')">🗑️ Supprimer</button>' +
-      '</div></div>';
+        '<button type="button" class="btn-sm btn-soft" onclick="preparerEditionForfait(' + i + ')">✏️</button>' +
+        '<button type="button" class="btn-sm btn-red" onclick="supprimerForfait(' + i + ')">🗑️</button>' +
+      '</div>' +
+    '</div>';
   }).join('');
 }
 
-function ouvrirModalEmployes(){
-  if(!isPatron()) return;
-  annulerModifEmploye();
-  document.getElementById('listeEmployesModal').innerHTML = employes.map(function(e, i){
-    var estPat = norm(e.nom) === 'RYCKIEL';
-    return '<div class="row-item"><div><b>' + e.nom + '</b> <small>Code: ' + e.code + ' • ' + (e.actif===false?'Désactivé':'Actif') + '</small></div>' +
-      '<div style="display:flex;gap:6px">' +
-      '<button class="btn-sm btn-soft" onclick="preparerModifEmploye(' + i + ')">✏️ Modifier</button>' +
-      (estPat ? '<span class="badge b-amber">Patron</span>' : '<button class="btn-sm btn-ghost" onclick="basculerEmploye(' + i + ')">' + (e.actif===false?'▶️ Activer':'⏸️ Pause') + '</button>') +
+function ouvrirModalEmployes(){ if(!isPatron()) return; annulerModifEmploye(); rendreListeEmployes(); ouvrirModal('modalEmployes'); }
+function rendreListeEmployes(){
+  document.getElementById('listeEmployesModal').innerHTML = employes.map(function(e, idx){
+    var estPatronLigne = norm(e.nom) === 'RYCKIEL';
+    return '<div class="row-item"><div><b>' + e.nom + '</b> <small>Code: ' + e.code + ' • ' + (e.actif !== false ? 'Actif' : 'Désactivé') + '</small></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn-sm btn-soft" onclick="preparerModifEmploye(' + idx + ')">✏️ Modif</button>' +
+        (!estPatronLigne ? '<button class="btn-sm ' + (e.actif !== false ? 'btn-red' : 'btn-green') + '" onclick="basculerEmploye(' + idx + ')">' + (e.actif !== false ? 'Désactiver' : 'Activer') + '</button>' : '') +
       '</div></div>';
   }).join('');
-  ouvrirModal('modalEmployes');
 }
-
+function ajouterEmploye(){
+  var nom = document.getElementById('newEmpNom').value.trim(), code = document.getElementById('newEmpCode').value.trim();
+  if(!nom || !/^\d{4}$/.test(code)){ alert('❌ Nom et code à 4 chiffres requis'); return; }
+  employes.push({ nom: nom, code: code, actif: true });
+  localStorage.setItem('rtk_employes', JSON.stringify(employes));
+  document.getElementById('newEmpNom').value = ''; document.getElementById('newEmpCode').value = '';
+  jouerTonalite('stock');
+  rendreListeEmployes(); afficher(); notifier('✅ Employé ajouté');
+}
 function preparerModifEmploye(idx){
   var e = employes[idx];
   if(!e) return;
   document.getElementById('editEmpIndex').value = String(idx);
-  document.getElementById('editEmpNom').value = e.nom;
-  document.getElementById('editEmpCode').value = e.code;
+  document.getElementById('editEmpNom').value = e.nom || '';
+  document.getElementById('editEmpCode').value = e.code || '';
   document.getElementById('zoneModifierEmploye').style.display = 'block';
 }
-
 function annulerModifEmploye(){
-  document.getElementById('zoneModifierEmploye').style.display = 'none';
   document.getElementById('editEmpIndex').value = '';
   document.getElementById('editEmpNom').value = '';
   document.getElementById('editEmpCode').value = '';
+  document.getElementById('zoneModifierEmploye').style.display = 'none';
 }
-
 function validerModifEmploye(){
-  if(!isPatron()) return;
   var idx = Number(document.getElementById('editEmpIndex').value);
-  var e = employes[idx];
-  if(!e) return;
-  var nouveauNom = document.getElementById('editEmpNom').value.trim();
-  var nouveauCode = document.getElementById('editEmpCode').value.trim();
-  if(!nouveauNom){ jouerTonalite('erreur'); alert('❌ Nom requis'); return; }
-  if(!/^\d{4}$/.test(nouveauCode)){ jouerTonalite('erreur'); alert('❌ Le code doit contenir exactement 4 chiffres'); return; }
+  var nom = document.getElementById('editEmpNom').value.trim();
+  var code = document.getElementById('editEmpCode').value.trim();
+  if(isNaN(idx) || !employes[idx]) return;
+  if(!nom){ alert('❌ Le nom est requis'); return; }
+  if(!/^\d{4}$/.test(code)){ alert('❌ Le code secret doit contenir exactement 4 chiffres'); return; }
 
-  var doublonNom = employes.some(function(x, i){ return i !== idx && norm(x.nom) === norm(nouveauNom); });
-  var doublonCode = employes.some(function(x, i){ return i !== idx && x.code === nouveauCode; });
-  if(doublonNom || doublonCode){ jouerTonalite('erreur'); alert('❌ Ce nom ou ce code est déjà utilisé par un autre compte'); return; }
+  var ancienCode = employes[idx].code;
+  var ancienNom = employes[idx].nom;
 
-  var ancienCode = e.code;
-  var ancienNom = e.nom;
+  employes[idx].nom = nom;
+  employes[idx].code = code;
 
-  if(ancienCode !== nouveauCode){
+  if(ancienCode !== code){
     var sacAncien = chargerSac(ancienCode);
-    var sacEchecAncien = chargerSacEchec(ancienCode);
+    var sacNouveau = chargerSac(code);
     if(sacAncien.length){
-      sacAncien.forEach(function(op){ op.vendeur = nouveauNom; op.vendeurCode = nouveauCode; });
-      sauverSac(nouveauCode, sacAncien);
+      sauverSac(code, sacNouveau.concat(sacAncien));
+      localStorage.removeItem('rtk_sac_' + ancienCode);
     }
-    if(sacEchecAncien.length){
-      sacEchecAncien.forEach(function(op){ op.vendeur = nouveauNom; op.vendeurCode = nouveauCode; });
-      sauverSacEchec(nouveauCode, sacEchecAncien);
-    }
-  } else if(ancienNom !== nouveauNom){
-    var sacActuel = chargerSac(nouveauCode);
-    if(sacActuel.length){
-      sacActuel.forEach(function(op){ op.vendeur = nouveauNom; });
-      sauverSac(nouveauCode, sacActuel);
+    var echecAncien = chargerSacEchec(ancienCode);
+    var echecNouveau = chargerSacEchec(code);
+    if(echecAncien.length){
+      sauverSacEchec(code, echecNouveau.concat(echecAncien));
+      localStorage.removeItem('rtk_sac_echec_' + ancienCode);
     }
   }
-
-  e.nom = nouveauNom;
-  e.code = nouveauCode;
-  localStorage.setItem('rtk_employes', JSON.stringify(employes));
 
   if(norm(getUser()) === norm(ancienNom)){
-    sessionStorage.setItem('rtk_user', nouveauNom);
-    sessionStorage.setItem('rtk_code', nouveauCode);
-    _origSetItem('rtk_last_user', nouveauNom);
-    _origSetItem('rtk_last_code', nouveauCode);
+    sessionStorage.setItem('rtk_user', nom);
+    sessionStorage.setItem('rtk_code', code);
+    _origSetItem('rtk_last_user', nom);
+    _origSetItem('rtk_last_code', code);
+    sauverDansIDB('rtk_last_user', nom);
+    sauverDansIDB('rtk_last_code', code);
   }
 
-  ouvrirModalEmployes();
-  jouerTonalite('stock');
-  afficher();
-  notifier('✅ Employé modifié');
-}
-
-function ajouterEmploye(){
-  if(!isPatron()) return;
-  var nom = document.getElementById('newEmpNom').value.trim(), code = document.getElementById('newEmpCode').value.trim();
-  if(!nom || !/^\d{4}$/.test(code) || trouverEmploye(nom) || trouverParCode(code)){ jouerTonalite('erreur'); alert('❌ Nom ou code (4 chiffres) invalide/déjà utilisé'); return; }
-  employes.push({ nom: nom, code: code, actif: true });
   localStorage.setItem('rtk_employes', JSON.stringify(employes));
-  document.getElementById('newEmpNom').value = ''; document.getElementById('newEmpCode').value = '';
-  ouvrirModalEmployes(); jouerTonalite('stock'); afficher(); notifier('✅ Employé ajouté');
+  annulerModifEmploye();
+  jouerTonalite('stock');
+  rendreListeEmployes();
+  afficher();
+  notifier('✅ Employé mis à jour (' + nom + ')');
 }
-function basculerEmploye(i){ employes[i].actif = (employes[i].actif === false); localStorage.setItem('rtk_employes', JSON.stringify(employes)); ouvrirModalEmployes(); afficher(); }
+function basculerEmploye(idx){
+  employes[idx].actif = (employes[idx].actif === false) ? true : false;
+  localStorage.setItem('rtk_employes', JSON.stringify(employes));
+  jouerTonalite('stock');
+  rendreListeEmployes(); afficher(); notifier('✅ Statut mis à jour');
+}
 
 function ouvrirModalForfaits(){
   if(!isPatron()) return;
-  document.getElementById('selForfaitModif').innerHTML = forfaitsConfig.map(function(f, i){ return '<option value="' + i + '">[' + f.type + '] ' + f.nom + ' (' + f.prix + ' FC)</option>'; }).join('');
-  chargerForfaitModif();
-  ouvrirModal('modalForfaits');
+  document.getElementById('selForfaitModif').innerHTML = forfaitsConfig.map(function(f,i){ return '<option value="' + i + '">[' + (f.type || 'Forfait') + '] ' + f.nom + ' - ' + f.prix + ' FC</option>'; }).join('');
+  chargerForfaitModif(); ouvrirModal('modalForfaits');
 }
 function chargerForfaitModif(){
-  var f = forfaitsConfig[Number(document.getElementById('selForfaitModif').value || 0)];
-  if(f){
-    document.getElementById('modForfaitType').value = f.type || 'Internet';
-    document.getElementById('modForfaitNom').value = f.nom;
-    document.getElementById('modForfaitPrix').value = f.prix;
-  }
+  var f = forfaitsConfig[document.getElementById('selForfaitModif').value];
+  if(!f) return;
+  document.getElementById('modForfaitType').value = f.type || 'SMS';
+  document.getElementById('modForfaitNom').value = f.nom;
+  document.getElementById('modForfaitPrix').value = f.prix;
 }
 function sauverModifForfait(){
-  var idx = Number(document.getElementById('selForfaitModif').value || 0);
-  var typeF = document.getElementById('modForfaitType').value;
-  var nom = document.getElementById('modForfaitNom').value.trim();
-  var prix = Number(document.getElementById('modForfaitPrix').value || 0);
-  if(!nom || prix <= 0) return;
-  forfaitsConfig[idx] = { type: typeF, nom: nom, prix: prix, icone: typeF==='SMS'?'💬':(typeF==='Minutes'?'📞':'🌐') };
+  var i = document.getElementById('selForfaitModif').value, typeF = document.getElementById('modForfaitType').value, nom = document.getElementById('modForfaitNom').value.trim(), prix = Number(document.getElementById('modForfaitPrix').value);
+  if(!nom || !prix) return;
+  var iconeF = typeF === 'SMS' ? '💬' : (typeF === 'Minutes' ? '📞' : '🌐');
+  forfaitsConfig[i] = { type: typeF, nom: nom, prix: prix, icone: iconeF };
   localStorage.setItem('rtk_forfaits_config', JSON.stringify(forfaitsConfig));
-  peuplerSelectForfaits(); rendreGestionForfaits(); fermerModal('modalForfaits'); jouerTonalite('stock'); notifier('✅ Tarif mis à jour');
+  peuplerSelectForfaits(); rendreGestionForfaits(); fermerModal('modalForfaits'); jouerTonalite('stock'); notifier('✅ Tarif enregistré');
 }
 function ajouterNouveauForfait(){
-  var typeF = document.getElementById('modForfaitType').value;
-  var nom = document.getElementById('modForfaitNom').value.trim();
-  var prix = Number(document.getElementById('modForfaitPrix').value || 0);
-  if(!nom || prix <= 0) return;
-  forfaitsConfig.push({ type: typeF, nom: nom, prix: prix, icone: typeF==='SMS'?'💬':(typeF==='Minutes'?'📞':'🌐') });
+  var typeF = document.getElementById('modForfaitType').value, nom = document.getElementById('modForfaitNom').value.trim(), prix = Number(document.getElementById('modForfaitPrix').value);
+  if(!nom || !prix) return;
+  var iconeF = typeF === 'SMS' ? '💬' : (typeF === 'Minutes' ? '📞' : '🌐');
+  forfaitsConfig.push({ type: typeF, nom: nom, prix: prix, icone: iconeF });
   localStorage.setItem('rtk_forfaits_config', JSON.stringify(forfaitsConfig));
   peuplerSelectForfaits(); rendreGestionForfaits(); fermerModal('modalForfaits'); jouerTonalite('stock'); notifier('✅ Nouveau forfait ajouté');
 }
 
 function ouvrirModalSuppression(){
   if(!isPatron()) return;
-  document.getElementById('choixSupp').innerHTML = '<option value="TOUT">Tout le monde</option>' + employes.map(function(e){ return '<option value="' + e.nom + '">' + e.nom + '</option>'; }).join('');
+  document.getElementById('codeConfirmSupp').value = '';
+  document.getElementById('choixSupp').innerHTML = '<option value="TOUT">Tout le monde</option>' + employes.map(function(e){ return '<option value="' + e.code + '">' + e.nom + '</option>'; }).join('');
+  rendreCorbeilleModal(); ouvrirModal('modalSuppression');
+}
+function rendreCorbeilleModal(){
   document.getElementById('nbCorbeilleModal').textContent = corbeille.length;
-  document.getElementById('listeCorbeilleModal').innerHTML = corbeille.slice().reverse().map(function(v, i){
-    var idx = corbeille.length - 1 - i;
-    return '<div class="row-item"><div><b>' + libelleOperationAvecReseau(v.service, v.detail) + '</b><small>' + v.vendeur + ' • ' + Number(v.montant).toLocaleString() + ' CDF</small></div><button class="btn-sm btn-green" onclick="restaurerCorbeille(' + idx + ')">↩️</button></div>';
-  }).join('') || '<small style="color:var(--muted)">Corbeille vide</small>';
-  ouvrirModal('modalSuppression');
+  document.getElementById('listeCorbeilleModal').innerHTML = corbeille.length ? corbeille.slice().reverse().map(function(it){
+    return '<div class="row-item"><div><b>' + libelleOperationAvecReseau(it.op.service, it.op.detail) + '</b><small>' + it.op.vendeur + ' • ' + Number(it.op.montant).toLocaleString() + ' FC</small></div><button class="btn-sm btn-green" onclick="restaurerCorbeille(\'' + it.corbId + '\')">♻️</button></div>';
+  }).join('') : '<small style="color:var(--muted)">Corbeille vide</small>';
 }
 function confirmerSuppression(){
   if(document.getElementById('codeConfirmSupp').value.trim() !== getCodePatron()){ jouerTonalite('erreur'); alert('❌ Code Patron incorrect'); return; }
   var choix = document.getElementById('choixSupp').value;
-  employes.forEach(function(e){
-    var sac = chargerSac(e.code);
-    if(choix === 'TOUT' || norm(e.nom) === norm(choix)){ sac.forEach(function(v){ corbeille.push(v); }); sauverSac(e.code, []); }
+  var cibles = choix === 'TOUT' ? employes.map(function(e){ return e.code; }) : [choix];
+  var nb = 0;
+  cibles.forEach(function(code){
+    var sac = chargerSac(code);
+    sac.forEach(function(op){ corbeille.push({ corbId: 'cb_'+Date.now()+'_'+Math.random().toString(36).slice(2,5), codeOrigine: code, op: op }); nb++; });
+    sauverSac(code, []);
   });
   localStorage.setItem('rtk_corbeille', JSON.stringify(corbeille));
-  pousserVersCloud(true);
-  fermerModal('modalSuppression'); jouerTonalite('suppression'); afficher(); notifier('🗑️ Déplacé vers Corbeille');
+  jouerTonalite('suppression');
+  rendreCorbeilleModal(); afficher(); notifier('🗑️ ' + nb + ' op. déplacée(s)');
 }
-function restaurerCorbeille(idx){
-  var item = corbeille[idx], sac = chargerSac(item.vendeurCode || getCode());
-  sac.push(item); sauverSac(item.vendeurCode || getCode(), sac); corbeille.splice(idx, 1);
+function restaurerCorbeille(id){
+  var idx = corbeille.findIndex(function(x){ return x.corbId === id; });
+  if(idx === -1) return;
+  var it = corbeille[idx], sac = chargerSac(it.codeOrigine);
+  sac.push(it.op); sauverSac(it.codeOrigine, sac);
+  corbeille.splice(idx, 1);
   localStorage.setItem('rtk_corbeille', JSON.stringify(corbeille));
-  pousserVersCloud(true);
-  ouvrirModalSuppression(); jouerTonalite('stock'); afficher(); notifier('↩️ Restauré');
+  jouerTonalite('stock');
+  rendreCorbeilleModal(); afficher(); notifier('♻️ Restauré');
 }
 
 function exporterCSV(){
-  var rows = [['Date','Heure','Employé','Service','Réseau / Détail','Montant','Frais','Numéro'].join(';')];
-  employes.forEach(function(e){ chargerSac(e.code).forEach(function(v){ rows.push([v.date, v.heure, v.vendeur, v.service, v.detail, v.montant, v.frais||0, v.numero||''].join(';')); }); });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = 'rtk-operations-' + dateAujourdhui().replace(/\//g,'-') + '.csv';
+  var csv = "\uFEFFDate;Heure;Agent;Operation;Reseau;Montant_CDF;Frais_CDF;Client;Numero\n";
+  employes.forEach(function(e){ chargerSac(e.code).forEach(function(v){ csv += [v.date,v.heure,v.vendeur,v.service,v.detail||'',v.montant,v.frais||0,v.client||'',v.numero||''].join(";") + "\n"; }); });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
+  a.download = "Cabine_RTK_" + dateAujourdhui().replace(/\//g,"-") + ".csv";
   a.click();
 }
 function exporterJSON(){
-  var sacs = {}; employes.forEach(function(e){ sacs[e.code] = chargerSac(e.code); });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'RTK-Cabine-Fungurume', employes: employes, forfaitsConfig: forfaitsConfig, sacs: sacs, stockMoney: stockMoney, stockUnites: stockUnites, caisse: caisse, caisseFrais: caisseFrais, cloturesEquipe: cloturesEquipe, pertesMois: pertesMois, updatedAt: Date.now() }, null, 2)], { type: 'application/json' }));
-  a.download = 'rtk-sauvegarde-' + dateAujourdhui().replace(/\//g,'-') + '.json';
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(construireEtatComplet(),null,2)],{type:"application/json"}));
+  a.download = "Sauvegarde_Cabine_RTK_" + dateAujourdhui().replace(/\//g,"-") + ".json";
   a.click();
 }
 function declencherImportJSON(){ document.getElementById('inputImportJson').click(); }
 function traiterFichierImportJson(ev){
-  var f = ev.target.files && ev.target.files[0]; if(!f) return;
+  var f = ev.target.files[0]; if(!f) return;
   var r = new FileReader();
-  r.onload = function(e){ try{ appliquerEtatDepuisCloud(JSON.parse(e.target.result)); pousserVersCloud(true); jouerTonalite('stock'); notifier('✅ Restauré'); }catch(err){ jouerTonalite('erreur'); alert('❌ JSON invalide'); } };
-  r.readAsText(f, 'UTF-8');
+  r.onload = function(e){
+    try { appliquerEtatDepuisCloud(JSON.parse(e.target.result)); pousserVersCloud(true); jouerTonalite('stock'); notifier('✅ Sauvegarde restaurée'); }
+    catch(err){ jouerTonalite('erreur'); alert('❌ Fichier JSON invalide'); }
+  };
+  r.readAsText(f); ev.target.value = '';
 }
 
 function afficher(){
-  var u = getUser(); if(!u) return;
-  var patron = isPatron(), auj = dateAujourdhui();
-  if(!jourSelectionneHistorique) jourSelectionneHistorique = auj;
-
-  majAlerteHonneteDepotRetrait();
-  rendreModulePertes();
+  var u = getUser();
+  if(!u){ document.getElementById('login').style.display = 'flex'; return; }
+  document.getElementById('login').style.display = 'none';
+  var patron = isPatron();
   document.getElementById('bonjour').textContent = (patron ? '👑 ' : '👤 ') + u;
-  document.getElementById('titreMiniResume').textContent = '📊 Résumé Équipe (Aujourd\'hui)';
-  document.getElementById('rtk-paie-wrapper').style.display = patron ? 'block' : 'none';
-  if(patron && typeof afficherRegistreBulletins === 'function') afficherRegistreBulletins();
-  document.getElementById('zoneLienPatron').style.display = patron ? 'block' : 'none';
-  document.getElementById('zonePatronAdmin').style.display = patron ? 'block' : 'none';
-  document.getElementById('filtrePatron').style.display = 'inline-block';
-  document.getElementById('boxEnvoiRemarque').style.display = patron ? 'none' : 'block';
-  document.getElementById('boxEnvoiPatron').style.display = patron ? 'block' : 'none';
 
-  rendreGestionForfaits();
+  majVisibiliteAlerteCloture();
 
-  var lienInp = document.getElementById('lienAppPartage');
-  if(lienInp && window.location.href.indexOf('http') === 0) lienInp.value = window.location.href;
-  else if(lienInp) lienInp.value = 'https://ryckieltwite022-tech.github.io/Cabine--rtk/';
-
-  var fp = document.getElementById('filtrePatron'), valFp = fp.value || 'TOUT';
-  fp.innerHTML = '<option value="TOUT">Tous (Équipe &amp; Patron)</option>' + employes.map(function(e){ return '<option value="' + e.nom + '">' + e.nom + (norm(e.nom)==='RYCKIEL'?' (Patron)':'') + '</option>'; }).join('');
-  fp.value = valFp;
-
-  if(patron){
-    document.getElementById('destUniquePatron').innerHTML = employes.filter(function(e){ return norm(e.nom) !== 'RYCKIEL'; }).map(function(e){ return '<option value="' + e.nom + '">' + e.nom + '</option>'; }).join('');
+  var datesDispos = collecterDatesDisponibles();
+  if(!jourSelectionneHistorique || (jourSelectionneHistorique !== 'TOUS' && datesDispos.indexOf(jourSelectionneHistorique) === -1)){
+    jourSelectionneHistorique = dateAujourdhui();
   }
-
-  var datesDispo = collecterDatesDisponibles();
   var selJour = document.getElementById('filtreJourHistorique');
   if(selJour){
-    if(jourSelectionneHistorique !== 'TOUS' && datesDispo.indexOf(jourSelectionneHistorique) === -1){
-      jourSelectionneHistorique = auj;
-    }
-    selJour.innerHTML = datesDispo.map(function(d){
-      var label = (d === auj) ? (d + ' (Aujourd\'hui)') : d;
-      return '<option value="' + d + '">' + label + '</option>';
-    }).join('') + '<option value="TOUS">Tous les jours</option>';
+    var htmlJours = '<option value="TOUS">Toutes les dates (' + datesDispos.length + ')</option>' +
+      datesDispos.map(function(d){
+        var lbl = (d === dateAujourdhui()) ? ('Aujourd\'hui (' + d + ')') : d;
+        return '<option value="' + d + '">' + lbl + '</option>';
+      }).join('');
+    selJour.innerHTML = htmlJours;
     selJour.value = jourSelectionneHistorique;
   }
 
-  var jourFiltre = jourSelectionneHistorique || auj;
-  var jourStockCible = (jourFiltre === 'TOUS') ? auj : jourFiltre;
+  var jourActifFiltre = (jourSelectionneHistorique && jourSelectionneHistorique !== 'TOUS') ? jourSelectionneHistorique : dateAujourdhui();
 
-  var toutesOps = [];
-  employes.forEach(function(e){
-    chargerSac(e.code).forEach(function(v){ toutesOps.push(v); });
-  });
-
-  var filtreCompte = document.getElementById('filtrePatron').value || 'TOUT';
-  var visibles = (filtreCompte === 'TOUT')
-    ? toutesOps
-    : toutesOps.filter(function(v){ return norm(v.vendeur) === norm(filtreCompte); });
-
-  var duJour = toutesOps.filter(function(v){ return v.date === auj; });
-  var totM = 0, totF = 0;
-  duJour.forEach(function(v){ totM += Number(v.montant||0); totF += Number(v.frais||0); });
-  var fraisHistAuj = calculerFraisJourDepuisHistorique(auj);
-  var fraisJourAffiches = Math.max(totF, fraisHistAuj);
-  document.getElementById('kpiNb').textContent = duJour.length;
-  document.getElementById('kpiTotal').textContent = totM.toLocaleString();
-  document.getElementById('kpiFrais').textContent = fraisJourAffiches.toLocaleString();
-
-  var jourTableau = (jourFiltre === 'TOUS') ? auj : jourFiltre;
-  var totalFraisTableau = 0;
-  var lignesTableauHtml = employes.map(function(e){
-    var nb = 0, s = 0, f = 0;
-    chargerSac(e.code).forEach(function(v){ if(v.date === jourTableau){ nb++; s += Number(v.montant||0); f += Number(v.frais||0); } });
-    totalFraisTableau += f;
-    return '<tr><td><b>' + e.nom + (norm(e.nom)==='RYCKIEL'?' 👑':'') + '</b></td><td>' + nb + '</td><td>' + s.toLocaleString() + '</td><td>' + f.toLocaleString() + '</td></tr>';
-  }).join('');
-  var fraisHistTableau = calculerFraisJourDepuisHistorique(jourTableau);
-  if(fraisHistTableau > totalFraisTableau){
-    lignesTableauHtml += '<tr style="background:#FFFBEB"><td><b>💰 Frais enregistrés (' + jourTableau + ')</b></td><td>-</td><td>-</td><td><b>' + fraisHistTableau.toLocaleString() + '</b></td></tr>';
+  var btnClot = document.getElementById('btnCloturerJournee');
+  var statutClot = document.getElementById('statutCloture');
+  if(btnClot && statutClot){
+    var clotEmpJour = getClotureEmployeDuJour();
+    if(!patron && clotEmpJour){
+      btnClot.disabled = true;
+      btnClot.textContent = '🔒 Clôturée aujourd\'hui';
+      statutClot.innerHTML = '🔒 Journée déjà clôturée par <b>' + clotEmpJour.cloturePar + '</b> à ' + clotEmpJour.heure + '.';
+    } else {
+      btnClot.disabled = false;
+      btnClot.textContent = '🔒 Clôturer Journée';
+      statutClot.textContent = patron ? '👑 Mode Patron : clôture multi-jours autorisée.' : '🟢 Journée ouverte pour saisie.';
+    }
   }
-  document.getElementById('resumePatronTable').innerHTML = '<div class="table-wrap" style="margin-bottom:10px"><table class="tbl"><tr><th>Membre (' + jourTableau + ')</th><th>Op.</th><th>Total</th><th>Frais</th></tr>' + lignesTableauHtml + '</table></div>';
 
-  var visiblesFiltresJour = (jourFiltre === 'TOUS') ? visibles : visibles.filter(function(v){ return v.date === jourFiltre; });
+  var cVal = Number(caisse || 0), cfVal = Number(caisseFrais || 0);
+  document.getElementById('valCaisseEspeces').textContent = cVal.toLocaleString() + ' CDF';
+  document.getElementById('valCaisseFrais').textContent = cfVal.toLocaleString() + ' CDF';
+  document.getElementById('lblCaisseFrais').textContent = '💰 Caisse Frais (' + jourActifFiltre + ')';
 
-  var tousMouvements = [];
-  visiblesFiltresJour.forEach(function(v){
-    var totEmpTxt = v.totalEmployeJour ? ('Total ' + v.vendeur + ': ' + Number(v.totalEmployeJour).toLocaleString() + ' FC') : '';
-    var soldeTxt = v.soldeApres ? v.soldeApres : '';
-    var petiteTotalite = [totEmpTxt, soldeTxt].filter(Boolean).join(' • ');
-    var btnSupprOp = patron
-      ? '<button type="button" class="btn-sm btn-red" style="padding:5px 8px;font-size:11px" onclick="supprimerOperationClientParId(\'' + String(v.id || '') + '\', \'' + String(v.vendeurCode || '') + '\')">🗑️</button>'
-      : '';
-    tousMouvements.push({
-      tri: v.id || '',
-      titre: libelleOperationAvecReseau(v.service, v.detail),
-      badge: '<span class="badge b-blue">' + v.vendeur + '</span>',
-      sousTitre: (v.numero || v.client) + ' • ' + v.date + ' ' + v.heure,
-      petiteTotalite: petiteTotalite,
-      montantTxt: Number(v.montant).toLocaleString() + ' CDF',
-      fraisTxt: Number(v.frais||0) > 0 ? ('+' + Number(v.frais).toLocaleString() + ' frais') : '',
-      btnSupprHtml: btnSupprOp
-    });
-  });
+  var reseauxM = ['Airtel Money','Orange Money','M-Pesa Vodacom','Africell Money'], totM = 0;
+  document.getElementById('listeSoldesMoney').innerHTML = reseauxM.map(function(r){
+    var v = Number(stockMoney[r] || 0); totM += v;
+    return '<div class="row-item"><span>📲 <b>' + r + '</b></span><b>' + v.toLocaleString() + ' CDF</b></div>';
+  }).join('') + '<div class="row-item" style="background:#F0F7FF;padding:8px;border-radius:10px"><span><b>Total SIM Money</b></span><b>' + totM.toLocaleString() + ' CDF</b></div>';
 
-  var stkFiltres = (jourFiltre === 'TOUS') ? stockHistorique : stockHistorique.filter(function(h){ return h.date === jourFiltre; });
-  stkFiltres.forEach(function(h){
-    if(filtreCompte !== 'TOUT' && norm(h.qui) !== norm(filtreCompte)) return;
-    var apresVal = Number(h.apres || 0);
-    var petiteStk = 'Total après ' + h.action + ': ' + apresVal.toLocaleString() + (h.type === 'money' ? ' CDF' : ' u');
-    var estRetrait = (h.action === 'retrait');
-    var estForfaitSm = (h.action === 'forfait_sim_money');
-    var iconeMvt = estRetrait ? '💵 Retrait Money' : (estForfaitSm ? '📦 Forfait SIM Money' : ('📦 Stock ' + String(h.action || '').toUpperCase()));
-    var dateMvt = h.date || auj;
-    var btnSupprStk = patron
-      ? '<button type="button" class="btn-sm btn-red" style="padding:5px 8px;font-size:11px" onclick="supprimerMouvementStockParJour(\'' + String(h.id || '') + '\', \'' + dateMvt + '\')">🗑️</button>'
-      : '';
-    tousMouvements.push({
-      tri: h.id || '',
-      titre: iconeMvt + ' • ' + h.reseau,
-      badge: '<span class="badge b-amber">' + h.qui + '</span>',
-      sousTitre: (h.motif || '') + ' • ' + dateMvt + ' ' + (h.heure || ''),
-      petiteTotalite: petiteStk,
-      montantTxt: Number(h.montant || 0).toLocaleString() + (h.type === 'money' ? ' CDF' : ' u'),
-      fraisTxt: 'Avant: ' + Number(h.avant || 0).toLocaleString(),
-      btnSupprHtml: btnSupprStk
-    });
-  });
+  var reseauxU = ['Airtel','Orange','Vodacom','Africell'], totU = 0, totUFc = 0;
+  document.getElementById('listeSoldesUnites').innerHTML = reseauxU.map(function(uRes){
+    var nb = Number(stockUnites[uRes] || 0), fc = nb * PRIX_UNITE_FC; totU += nb; totUFc += fc;
+    return '<div class="row-item"><div><span>📱 <b>' + uRes + '</b></span><small>' + nb.toLocaleString() + ' u × 25 FC</small></div><b>' + fc.toLocaleString() + ' CDF</b></div>';
+  }).join('') + '<div class="row-item" style="background:#F0FDF4;padding:8px;border-radius:10px"><div><b>Total Unités</b><small>' + totU.toLocaleString() + ' u</small></div><b>' + totUFc.toLocaleString() + ' CDF</b></div>';
 
-  var caisseFiltres = (jourFiltre === 'TOUS') ? caisseHistorique : caisseHistorique.filter(function(h){ return h.date === jourFiltre; });
-  caisseFiltres.forEach(function(h){
-    if(filtreCompte !== 'TOUT' && norm(h.qui) !== norm(filtreCompte)) return;
-    if(h.motif && (h.motif.indexOf('Dépôt ') === 0 || h.motif.indexOf('Retrait ') === 0 || h.motif.indexOf('Vente Forfait via ') === 0)) return;
-    var petiteCaisse = 'Total Caisse après: ' + Number(h.apres || 0).toLocaleString() + ' CDF';
-    var btnSupprCai = patron
-      ? '<button type="button" class="btn-sm btn-red" style="padding:5px 8px;font-size:11px" onclick="supprimerMouvementCaisseParId(\'' + String(h.id || '') + '\')">🗑️</button>'
-      : '';
-    tousMouvements.push({
-      tri: h.id || '',
-      titre: '💵 Caisse ' + h.action.toUpperCase(),
-      badge: '<span class="badge b-green">' + h.qui + '</span>',
-      sousTitre: (h.motif || '') + ' • ' + (h.date || '') + ' ' + (h.heure || ''),
-      petiteTotalite: petiteCaisse,
-      montantTxt: Number(h.montant || 0).toLocaleString() + ' CDF',
-      fraisTxt: 'Avant: ' + Number(h.avant || 0).toLocaleString(),
-      btnSupprHtml: btnSupprCai
-    });
-  });
-
-  var fraisFiltres = (jourFiltre === 'TOUS') ? fraisHistorique : fraisHistorique.filter(function(h){ return h.date === jourFiltre; });
-  fraisFiltres.forEach(function(h){
-    if(filtreCompte !== 'TOUT' && norm(h.qui) !== norm(filtreCompte)) return;
-    var petiteFrais = 'Total Caisse Frais après: ' + Number(h.apres || 0).toLocaleString() + ' CDF';
-    var titreFrais = '💰 Caisse Frais (' + String(h.action || 'ajouter').toUpperCase() + ')' + (h.reseau ? ' • ' + h.reseau : '');
-    var btnSupprFrs = patron
-      ? '<button type="button" class="btn-sm btn-red" style="padding:5px 8px;font-size:11px" onclick="supprimerMouvementFraisParId(\'' + String(h.id || '') + '\')">🗑️</button>'
-      : '';
-    tousMouvements.push({
-      tri: h.id || '',
-      titre: titreFrais,
-      badge: '<span class="badge b-red">' + h.qui + '</span>',
-      sousTitre: (h.motif || '') + (h.numero ? ' (' + h.numero + ')' : '') + ' • ' + (h.date || '') + ' ' + (h.heure || ''),
-      petiteTotalite: petiteFrais,
-      montantTxt: Number(h.montant || 0).toLocaleString() + ' CDF',
-      fraisTxt: 'Avant: ' + Number(h.avant || 0).toLocaleString(),
-      btnSupprHtml: btnSupprFrs
-    });
-  });
-
-  document.getElementById('badgeTotalHistorique').textContent = tousMouvements.length;
-  document.getElementById('listeOperations').innerHTML = tousMouvements.slice().reverse().slice(0, 60).map(function(m){
-    return '<div class="row-item"><div><b>' + m.titre + '</b> ' + m.badge +
-      '<small>' + m.sousTitre + '</small>' +
-      (m.petiteTotalite ? '<span class="sub-total-tag">' + m.petiteTotalite + '</span>' : '') +
-      '</div><div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><div style="text-align:right"><b>' + m.montantTxt + '</b>' +
-      (m.fraisTxt ? '<small style="color:var(--accent)">' + m.fraisTxt + '</small>' : '') +
-      '</div>' + (m.btnSupprHtml || '') + '</div></div>';
-  }).join('') || '<small style="color:var(--muted)">Aucun mouvement pour ce filtre</small>';
-
-  document.getElementById('valCaisseEspeces').textContent = Number(caisse).toLocaleString() + ' CDF';
-  document.getElementById('valCaisseFrais').textContent = Number(caisseFrais).toLocaleString() + ' CDF';
-  var lblCf = document.getElementById('lblCaisseFrais');
-  if(lblCf) lblCf.textContent = '💰 Caisse Frais (Auj: ' + fraisJourAffiches.toLocaleString() + ' CDF)';
-
-  document.getElementById('listeSoldesMoney').innerHTML = ['Airtel Money','Orange Money','M-Pesa Vodacom','Africell Money'].map(function(r){
-    var v = Number(stockMoney[r] || 0);
-    return '<div class="row-item"><span>📲 ' + r + '</span><b style="color:' + (v<5000?'var(--danger)':'var(--primary-dark)') + '">' + v.toLocaleString() + ' CDF</b></div>';
-  }).join('');
-  document.getElementById('listeSoldesUnites').innerHTML = ['Airtel','Orange','Vodacom','Africell'].map(function(r){
-    var v = Number(stockUnites[r] || 0);
-    return '<div class="row-item"><span>📱 Unités ' + r + '</span><b>' + v.toLocaleString() + ' u (' + (v*PRIX_UNITE_FC).toLocaleString() + ' FC)</b></div>';
+  /* Rendu des unités en gros dans Stock & Caisse (bloc ouverture/fermeture) */
+  var totGrosEntier = 0, totGrosValeurFc = 0;
+  var htmlGrosRows = reseauxU.map(function(uRes){
+    var nbEntier = convertirUnitesGrosSansVirgule(stockUnites[uRes] || 0);
+    var valGrosFc = Math.round(nbEntier * PRIX_UNITE_GROS_FC * 100) / 100;
+    totGrosEntier += nbEntier;
+    totGrosValeurFc += valGrosFc;
+    return '<div class="row-item"><div><span>📦 <b>' + uRes + ' Gros</b></span><small>Sans virgule • 22,5 FC/u</small></div><div style="text-align:right"><b>' + nbEntier.toLocaleString() + ' u</b><small>' + valGrosFc.toLocaleString() + ' CDF</small></div></div>';
   }).join('');
 
-  var mouvementsStockDuJour = stockHistorique.filter(function(h){
-    return (h.date || auj) === jourStockCible;
-  });
-  var badgeMvtStock = document.getElementById('badgeMouvementsStockJour');
-  if(badgeMvtStock) badgeMvtStock.textContent = mouvementsStockDuJour.length + ' (' + jourStockCible + ')';
+  var badgeGrosStock = document.getElementById('badgeTotalUnitesGrosStock');
+  if(badgeGrosStock) badgeGrosStock.textContent = totGrosEntier.toLocaleString() + ' u';
 
-  document.getElementById('listeMouvementsStockCaisse').innerHTML = mouvementsStockDuJour.slice().reverse().slice(0, 30).map(function(h){
-    var estRetrait = (h.action === 'retrait');
-    var estForfaitSm = (h.action === 'forfait_sim_money');
-    var libAct = estRetrait ? 'RETRAIT (+)' : (estForfaitSm ? 'FORFAIT SIM (-)' : String(h.action || '').toUpperCase());
-    var badgeCls = estRetrait ? 'b-green' : (estForfaitSm ? 'b-blue' : 'b-amber');
-    var idMvt = String(h.id || '');
-    var dateMvt = h.date || jourStockCible;
-    var btnSuppr = patron
-      ? '<button type="button" class="btn-sm btn-red" style="padding:5px 8px;font-size:11px" onclick="supprimerMouvementStockParJour(\'' + idMvt + '\', \'' + dateMvt + '\')">🗑️</button>'
-      : '';
-    return '<div class="row-item">' +
-      '<div><b>' + h.reseau + '</b> <span class="badge ' + badgeCls + '">' + libAct + '</span><small>' + h.qui + ' • ' + h.motif + ' • ' + dateMvt + ' ' + h.heure + '</small></div>' +
-      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">' +
-      '<div style="text-align:right"><b>' + Number(h.montant).toLocaleString() + '</b><small>' + Number(h.avant).toLocaleString() + ' → ' + Number(h.apres).toLocaleString() + '</small></div>' +
-      btnSuppr +
-      '</div></div>';
-  }).join('') || '<small style="color:var(--muted)">Aucun mouvement pour le ' + jourStockCible + '</small>';
-
-  var nbEnAttente = relevesStockFinJournee.filter(function(r){ return r.statut !== 'VALIDE'; }).length;
-  var badgeSf = document.getElementById('badgeStockFin');
-  if(badgeSf) badgeSf.textContent = nbEnAttente > 0 ? (nbEnAttente + ' en attente') : relevesStockFinJournee.length;
-
-  document.getElementById('listeRelevesStockFin').innerHTML = relevesStockFinJournee.slice().reverse().slice(0, 12).map(function(rel){
-    var m = (rel.stocks && rel.stocks.money) || {};
-    var u = (rel.stocks && rel.stocks.unites) || {};
-    var cVal = Number((rel.stocks && rel.stocks.caisse) || 0);
-    var totM = Number(m['Airtel Money']||0) + Number(m['Orange Money']||0) + Number(m['M-Pesa Vodacom']||0) + Number(m['Africell Money']||0);
-    var totU = Number(u['Airtel']||0) + Number(u['Orange']||0) + Number(u['Vodacom']||0) + Number(u['Africell']||0);
-    var totGen = cVal + totM + (totU * PRIX_UNITE_FC);
-
-    var tableauHtml = '<div class="table-wrap" style="margin-top:6px"><table class="tbl">' +
-      '<tr><th>Poste / Réseau</th><th>Valeur</th></tr>' +
-      '<tr><td>💵 Caisse Espèces</td><td><b>' + cVal.toLocaleString() + ' CDF</b></td></tr>' +
-      '<tr><td>📲 Airtel Money</td><td>' + Number(m['Airtel Money']||0).toLocaleString() + ' CDF</td></tr>' +
-      '<tr><td>📲 Orange Money</td><td>' + Number(m['Orange Money']||0).toLocaleString() + ' CDF</td></tr>' +
-      '<tr><td>📲 M-Pesa Vodacom</td><td>' + Number(m['M-Pesa Vodacom']||0).toLocaleString() + ' CDF</td></tr>' +
-      '<tr><td>📲 Africell Money</td><td>' + Number(m['Africell Money']||0).toLocaleString() + ' CDF</td></tr>' +
-      '<tr style="background:#EFF6FF"><td><b>Sous-total SIM Money</b></td><td><b>' + totM.toLocaleString() + ' CDF</b></td></tr>' +
-      '<tr><td>📱 Unités Airtel</td><td>' + Number(u['Airtel']||0).toLocaleString() + ' u</td></tr>' +
-      '<tr><td>📱 Unités Orange</td><td>' + Number(u['Orange']||0).toLocaleString() + ' u</td></tr>' +
-      '<tr><td>📱 Unités Vodacom</td><td>' + Number(u['Vodacom']||0).toLocaleString() + ' u</td></tr>' +
-      '<tr><td>📱 Unités Africell</td><td>' + Number(u['Africell']||0).toLocaleString() + ' u</td></tr>' +
-      '<tr style="background:#EFF6FF"><td><b>Sous-total Unités</b></td><td><b>' + totU.toLocaleString() + ' u (' + (totU*PRIX_UNITE_FC).toLocaleString() + ' FC)</b></td></tr>' +
-      '<tr class="tr-total-bas"><td>🏆 TOTAL GÉNÉRAL RELEVÉ</td><td>' + totGen.toLocaleString() + ' CDF</td></tr>' +
-      '</table></div>';
-
-    var actionsBtns = '<div class="releve-actions">' +
-      '<button type="button" class="btn-sm btn-whatsapp" onclick="envoyerReleveWhatsAppPatron(\'' + rel.id + '\')">🟢 Envoyer WhatsApp Patron</button>' +
-      (patron && rel.statut !== 'VALIDE' ? '<button type="button" class="btn-sm btn-green" onclick="validerStockFinJourneePatron(\'' + rel.id + '\')">✅ Valider Stock</button>' : '') +
-      (patron ? '<button type="button" class="btn-sm btn-red" onclick="supprimerReleveStockFin(\'' + rel.id + '\')">🗑️ Supprimer</button>' : '') +
+  var contGrosStock = document.getElementById('contenuUnitesGrosStock');
+  if(contGrosStock){
+    contGrosStock.innerHTML = htmlGrosRows +
+      '<div class="row-item" style="background:#DCFCE7;padding:8px 10px;border-radius:10px;margin-top:6px">' +
+        '<div><b>Total Unités Gros</b><small>Entier sans virgule (1 000 u = 22 500 FC)</small></div>' +
+        '<div style="text-align:right"><b>' + totGrosEntier.toLocaleString() + ' u</b><small>' + totGrosValeurFc.toLocaleString() + ' CDF</small></div>' +
       '</div>';
+  }
 
-    return '<details class="releve-card">' +
-      '<summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px;list-style:none">' +
-      '<span><b>' + rel.soumisPar + '</b> • ' + rel.date + ' ' + rel.heure + '</span>' +
-      '<span class="badge ' + (rel.statut==='VALIDE'?'b-green':'b-amber') + '">' + (rel.statut==='VALIDE'?'✅ Validé':'⏳ En attente') + '</span>' +
-      '</summary>' +
-      '<div style="margin-top:8px">' +
-      (rel.note ? '<div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">📝 Note : ' + rel.note + '</div>' : '') +
-      tableauHtml +
-      actionsBtns +
-      '</div></details>';
+  var badgeStockFin = document.getElementById('badgeStockFin');
+  if(badgeStockFin) badgeStockFin.textContent = String(relevesStockFinJournee.length);
+
+  document.getElementById('listeRelevesStockFin').innerHTML = relevesStockFinJournee.slice().reverse().map(function(rel){
+    var m = (rel && rel.stocks && rel.stocks.money) || {};
+    var uObj = (rel && rel.stocks && rel.stocks.unites) || {};
+    var cRel = Number((rel && rel.stocks && rel.stocks.caisse) || 0);
+    var mAir = Number(m['Airtel Money'] || 0), mOra = Number(m['Orange Money'] || 0), mVod = Number(m['M-Pesa Vodacom'] || 0), mAfr = Number(m['Africell Money'] || 0);
+    var totMRel = mAir + mOra + mVod + mAfr;
+    var uAir = Number(uObj['Airtel'] || 0), uOra = Number(uObj['Orange'] || 0), uVod = Number(uObj['Vodacom'] || 0), uAfr = Number(uObj['Africell'] || 0);
+    var totURel = uAir + uOra + uVod + uAfr;
+    var totUFcRel = totURel * PRIX_UNITE_FC;
+    var totGenRel = cRel + totMRel + totUFcRel;
+
+    return '<div class="releve-card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<div><b>' + rel.soumisPar + '</b> • <small style="display:inline">' + rel.date + ' ' + rel.heure + '</small></div>' +
+        '<span class="badge ' + (rel.statut==='VALIDE'?'b-green':'b-amber') + '">' + (rel.statut==='VALIDE'?'Validé':'En attente') + '</span>' +
+      '</div>' +
+      '<div class="table-wrap" style="margin-top:6px"><table class="tbl">' +
+        '<tr><th>Poste</th><th>Solde</th><th>Poste</th><th>Solde</th></tr>' +
+        '<tr><td>💵 Caisse</td><td><b>' + cRel.toLocaleString() + ' F</b></td><td>📱 U. Airtel</td><td>' + uAir.toLocaleString() + ' u</td></tr>' +
+        '<tr><td>📲 Airtel</td><td>' + mAir.toLocaleString() + ' F</td><td>📱 U. Orange</td><td>' + uOra.toLocaleString() + ' u</td></tr>' +
+        '<tr><td>📲 Orange</td><td>' + mOra.toLocaleString() + ' F</td><td>📱 U. Vodacom</td><td>' + uVod.toLocaleString() + ' u</td></tr>' +
+        '<tr><td>📲 Vodacom</td><td>' + mVod.toLocaleString() + ' F</td><td>📱 U. Africell</td><td>' + uAfr.toLocaleString() + ' u</td></tr>' +
+        '<tr><td>📲 Africell</td><td>' + mAfr.toLocaleString() + ' F</td><td>📦 Tot. Unités</td><td><b>' + totURel.toLocaleString() + ' u</b></td></tr>' +
+        '<tr><td>💰 Tot. Money</td><td><b>' + totMRel.toLocaleString() + ' F</b></td><td>💵 Val. Unités</td><td><b>' + totUFcRel.toLocaleString() + ' F</b></td></tr>' +
+        '<tr class="tr-total-bas"><td colspan="2">🏆 TOTAL GÉNÉRAL</td><td colspan="2">' + totGenRel.toLocaleString() + ' CDF</td></tr>' +
+      '</table></div>' +
+      (rel.note ? '<small style="margin-top:4px">Note : ' + rel.note + '</small>' : '') +
+      '<div class="releve-actions">' +
+        ((patron && rel.statut!=='VALIDE') ? '<button class="btn-sm btn-green" onclick="validerStockFinJourneePatron(\'' + rel.id + '\')">✅ Valider</button>' : '') +
+        '<button class="btn-sm btn-whatsapp" onclick="envoyerReleveWhatsAppPatron(\'' + rel.id + '\')">🟢 WhatsApp Patron</button>' +
+        (patron ? '<button class="btn-sm btn-red" onclick="supprimerReleveStockFin(\'' + rel.id + '\')">🗑️ Supprimer</button>' : '') +
+      '</div>' +
+    '</div>';
   }).join('') || '<small style="color:var(--muted)">Aucun relevé</small>';
 
-  var msgs = remarquesEquipe.filter(function(r){
-    return patron || norm(r.auteur) === norm(u) || r.typeMessage === 'commun' || norm(r.destinataire) === norm(u);
-  });
-  document.getElementById('badgeRemarques').textContent = msgs.length;
-  document.getElementById('listeRemarques').innerHTML = msgs.slice().reverse().map(function(r){
-    var peutSupprimer = patron || norm(r.auteur) === norm(u);
-    var repHtml = r.reponsePatron ? '<div style="margin-top:6px;padding:6px 8px;background:#ECFDF5;border-radius:8px;color:#065F46;font-size:12px"><b>👑 RYCKIEL :</b> ' + r.reponsePatron + '</div>' : '';
-    var formRep = (patron && r.typeMessage === 'personnel' && !r.reponsePatron)
-      ? '<div style="display:flex;gap:6px;margin-top:6px"><input id="rep_' + r.id + '" placeholder="Répondre..." style="margin:0;padding:8px;font-size:12px"><button class="btn-sm btn-green" onclick="repondreRemarque(\'' + r.id + '\')">OK</button></div>' : '';
-    var btnDel = peutSupprimer ? '<button type="button" class="btn-del-msg" onclick="supprimerMessageOuRemarque(\'' + r.id + '\')">🗑️ Supprimer</button>' : '';
-    return '<div class="msg-card"><div class="msg-head"><div><b>' + r.auteur + '</b> <span class="badge b-blue">' + (r.destinataire||'RYCKIEL') + '</span> <small style="color:var(--muted)">' + r.date + ' ' + r.heure + '</small></div>' + btnDel + '</div><p style="margin:6px 0 0">' + r.message + '</p>' + repHtml + formRep + '</div>';
-  }).join('') || '<small style="color:var(--muted)">Aucun message</small>';
+  var stkFiltre = stockHistorique.filter(function(h){ return (jourSelectionneHistorique === 'TOUS') || (h.date === jourActifFiltre); });
+  var caiFiltre = caisseHistorique.filter(function(h){ return (jourSelectionneHistorique === 'TOUS') || (h.date === jourActifFiltre); });
+  var frsFiltre = fraisHistorique.filter(function(h){ return (jourSelectionneHistorique === 'TOUS') || (h.date === jourActifFiltre); });
 
-  var alerte = document.getElementById('alerteCloture');
-  var derniereClot = cloturesEquipe.length ? cloturesEquipe[cloturesEquipe.length - 1] : null;
-  if(derniereClot){
-    alerte.style.display = 'block';
-    alerte.innerHTML = '🔒 Clôture du ' + derniereClot.date + ' par ' + derniereClot.cloturePar + ' (' + derniereClot.heure + ') • Total: ' + Number(derniereClot.totalMontant).toLocaleString() + ' CDF<br><span style="color:#065F46">' + derniereClot.message + '</span>';
-    document.getElementById('statutCloture').textContent = 'Dernière clôture : ' + derniereClot.date + ' à ' + derniereClot.heure + ' par ' + derniereClot.cloturePar;
-  } else {
-    alerte.style.display = 'none';
-  }
-}
+  var badgeMvtStk = document.getElementById('badgeMouvementsStockJour');
+  if(badgeMvtStk) badgeMvtStk.textContent = String(stkFiltre.length + caiFiltre.length + frsFiltre.length);
 
-/* ============================================================================
-   LOGIQUE GRILLE SALARIALE, PAIE & INVENTAIRE MENSUEL - RTK CABINE
-   ============================================================================ */
-var CLE_STOCKAGE_INVENTAIRE = 'rtk_inventaire_cabine_v1';
-var CLE_STOCKAGE_CONFIG_PAIE = 'rtk_paie_config_v3';
-var CLE_STOCKAGE_ARCHIVES_BULLETINS = 'rtk_bulletins_archives_v1';
-
-var paiesEnregistrees = [];
-var dernierCalculPaie = null;
-var actionConfirmationEnAttente = null;
-var bulletinSelectionneId = null;
-
-var CONFIG_PAIE_USINE = {
-  baseMensuelle: 100000,
-  joursRef: 30,
-  bonusDefaut: 10000,
-  pctDefaut: 15,
-  pctDepotDefaut: 10,
-  labelDepot: 'Prime dépôts',
-  labelBonus: 'Bonus rigueur',
-  labelRetenues: 'Retenues / Écarts caisse'
-};
-
-function demanderConfirmationAvecCode(options) {
-  actionConfirmationEnAttente = options || {};
-  document.getElementById('titreConfirmOuverture').textContent = options.titre || 'Confirmation';
-  document.getElementById('texteConfirmOuverture').textContent = options.message || 'Voulez-vous continuer ?';
-  var zoneCode = document.getElementById('zoneCodeConfirmationOuverture');
-  var inpCode = document.getElementById('inputCodeConfirmationOuverture');
-  var errCode = document.getElementById('errCodeConfirmationOuverture');
-  var btnOk = document.getElementById('btnValiderConfirmationOuverture');
-
-  errCode.textContent = '';
-  inpCode.value = '';
-  btnOk.textContent = options.texteBouton || '✅ Ouvrir';
-
-  if (options.exigerCode) {
-    zoneCode.style.display = 'block';
-  } else {
-    zoneCode.style.display = 'none';
-  }
-
-  document.getElementById('modalConfirmOuverture').style.display = 'flex';
-  if (options.exigerCode) {
-    setTimeout(function () { inpCode.focus(); }, 60);
-  }
-}
-
-function annulerConfirmationOuverture() {
-  document.getElementById('modalConfirmOuverture').style.display = 'none';
-  actionConfirmationEnAttente = null;
-}
-
-function validerConfirmationOuverture() {
-  if (!actionConfirmationEnAttente) {
-    annulerConfirmationOuverture();
-    return;
-  }
-  var opt = actionConfirmationEnAttente;
-  if (opt.exigerCode) {
-    var codeSaisi = (document.getElementById('inputCodeConfirmationOuverture').value || '').trim();
-    var codeValide = false;
-    if (opt.codePatronUniquement) {
-      codeValide = (codeSaisi === getCodePatron());
-    } else {
-      var codeActif = getCode();
-      codeValide = (codeSaisi === getCodePatron()) || (codeActif && codeSaisi === codeActif) || Boolean(trouverParCode(codeSaisi));
-    }
-    if (!codeValide) {
-      jouerTonalite('erreur');
-      document.getElementById('errCodeConfirmationOuverture').textContent = '❌ Code secret incorrect.';
-      return;
-    }
-  }
-  var callback = opt.onConfirm;
-  annulerConfirmationOuverture();
-  if (typeof callback === 'function') {
-    callback();
-  }
-}
-
-function formaterFC(montant) {
-  var val = Math.round(Number(montant) || 0);
-  return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FC';
-}
-
-function echapperHtml(texte) {
-  return String(texte || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function lireArchivesBulletins() {
-  try {
-    var brut = localStorage.getItem(CLE_STOCKAGE_ARCHIVES_BULLETINS);
-    var arr = brut ? JSON.parse(brut) : [];
-    return Array.isArray(arr) ? arr : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function sauverArchivesBulletins(liste) {
-  try {
-    var val = JSON.stringify(liste);
-    localStorage.setItem(CLE_STOCKAGE_ARCHIVES_BULLETINS, val);
-    pousserVersCloud(true);
-  } catch (e) {}
-}
-
-function lireConfigPaie() {
-  try {
-    var brut = localStorage.getItem(CLE_STOCKAGE_CONFIG_PAIE);
-    if (brut) {
-      var obj = JSON.parse(brut);
-      return {
-        baseMensuelle: Number(obj.baseMensuelle) > 0 ? Number(obj.baseMensuelle) : CONFIG_PAIE_USINE.baseMensuelle,
-        joursRef: Number(obj.joursRef) > 0 ? Number(obj.joursRef) : CONFIG_PAIE_USINE.joursRef,
-        bonusDefaut: Number(obj.bonusDefaut) >= 0 ? Number(obj.bonusDefaut) : CONFIG_PAIE_USINE.bonusDefaut,
-        pctDefaut: Number(obj.pctDefaut) >= 0 ? Number(obj.pctDefaut) : CONFIG_PAIE_USINE.pctDefaut,
-        pctDepotDefaut: obj.pctDepotDefaut !== undefined ? Number(obj.pctDepotDefaut) : CONFIG_PAIE_USINE.pctDepotDefaut,
-        labelDepot: (obj.labelDepot || '').trim() || CONFIG_PAIE_USINE.labelDepot,
-        labelBonus: (obj.labelBonus || '').trim() || CONFIG_PAIE_USINE.labelBonus,
-        labelRetenues: (obj.labelRetenues || '').trim() || CONFIG_PAIE_USINE.labelRetenues
-      };
-    }
-  } catch (e) {}
-  return Object.assign({}, CONFIG_PAIE_USINE);
-}
-
-function sauvegarderConfigPaie(cfg) {
-  try {
-    localStorage.setItem(CLE_STOCKAGE_CONFIG_PAIE, JSON.stringify(cfg));
-  } catch (e) {}
-}
-
-function toggleConfigRegles() {
-  var panneau = document.getElementById('panneauConfigRegles');
-  var estOuvert = panneau.style.display === 'block';
-  panneau.style.display = estOuvert ? 'none' : 'block';
-}
-
-function appliquerConfigRegles() {
-  var cfg = {
-    baseMensuelle: Math.max(1000, Number(document.getElementById('cfgBaseMensuelle').value) || CONFIG_PAIE_USINE.baseMensuelle),
-    joursRef: Math.min(31, Math.max(1, Number(document.getElementById('cfgJoursRef').value) || CONFIG_PAIE_USINE.joursRef)),
-    bonusDefaut: Math.max(0, Number(document.getElementById('cfgBonusDefaut').value) || 0),
-    pctDefaut: Math.min(100, Math.max(0, Number(document.getElementById('cfgPctDefaut').value) || 0)),
-    pctDepotDefaut: Math.min(100, Math.max(0, Number(document.getElementById('cfgPctDepotDefaut').value) || 0)),
-    labelDepot: (document.getElementById('cfgLabelDepot').value || '').trim() || CONFIG_PAIE_USINE.labelDepot,
-    labelBonus: (document.getElementById('cfgLabelBonus').value || '').trim() || CONFIG_PAIE_USINE.labelBonus,
-    labelRetenues: (document.getElementById('cfgLabelRetenues').value || '').trim() || CONFIG_PAIE_USINE.labelRetenues
-  };
-
-  sauvegarderConfigPaie(cfg);
-  document.getElementById('paieBonus').value = cfg.bonusDefaut;
-  document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-  document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  document.getElementById('paieJoursPresents').value = cfg.joursRef;
-  mettreAJourLibellesPaie(cfg);
-  calculerPaieRTK();
-}
-
-function restaurerReglesUsine() {
-  var cfg = Object.assign({}, CONFIG_PAIE_USINE);
-  sauvegarderConfigPaie(cfg);
-  document.getElementById('cfgBaseMensuelle').value = cfg.baseMensuelle;
-  document.getElementById('cfgJoursRef').value = cfg.joursRef;
-  document.getElementById('cfgBonusDefaut').value = cfg.bonusDefaut;
-  document.getElementById('cfgPctDefaut').value = cfg.pctDefaut;
-  document.getElementById('cfgPctDepotDefaut').value = cfg.pctDepotDefaut;
-  document.getElementById('cfgLabelDepot').value = cfg.labelDepot;
-  document.getElementById('cfgLabelBonus').value = cfg.labelBonus;
-  document.getElementById('cfgLabelRetenues').value = cfg.labelRetenues;
-  document.getElementById('paieBonus').value = cfg.bonusDefaut;
-  document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-  document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  document.getElementById('paieJoursPresents').value = cfg.joursRef;
-  mettreAJourLibellesPaie(cfg);
-  calculerPaieRTK();
-  afficherMsgPaie('Règles par défaut restaurées.');
-}
-
-function mettreAJourLibellesPaie(cfg) {
-  var tauxJour = Math.round(cfg.baseMensuelle / cfg.joursRef);
-  document.getElementById('txtRegleBase').textContent = formaterFC(cfg.baseMensuelle);
-  document.getElementById('txtRegleJours').textContent = cfg.joursRef;
-  document.getElementById('txtRegleJour').textContent = formaterFC(tauxJour);
-  document.getElementById('txtRegleDepot').textContent = cfg.labelDepot.toLowerCase();
-  document.getElementById('txtRegleBonus').textContent = cfg.labelBonus.toLowerCase();
-  document.getElementById('lblJoursRef').textContent = cfg.joursRef;
-  document.getElementById('lblInputDepot').textContent = 'Base ' + cfg.labelDepot + ' (FC) :';
-  document.getElementById('lblInputPctDepot').textContent = 'Part ' + cfg.labelDepot + ' (%) :';
-  document.getElementById('lblInputBonus').textContent = cfg.labelBonus + ' (FC) :';
-  document.getElementById('lblInputRetenues').textContent = cfg.labelRetenues + ' (FC) :';
-  document.getElementById('resLblDepot').textContent = cfg.labelDepot + ' :';
-  document.getElementById('resLblBonus').textContent = cfg.labelBonus + ' :';
-  document.getElementById('resLblRetenues').textContent = cfg.labelRetenues + ' :';
-}
-
-function toggleGrillePaie() {
-  var bloc = document.getElementById('contenuGrillePaie');
-  var chevron = document.getElementById('paieChevron');
-  var estOuvert = bloc.style.display === 'block';
-  if (estOuvert) {
-    bloc.style.display = 'none';
-    chevron.textContent = '▼ Ouvrir';
-    return;
-  }
-  demanderConfirmationAvecCode({
-    titre: '🔒 Accès Grille Salariale & Paie',
-    message: 'Saisis ton code secret pour ouvrir la Grille Salariale & le Calcul de Paie.',
-    exigerCode: true,
-    codePatronUniquement: false,
-    texteBouton: '🔓 Ouvrir la Paie',
-    onConfirm: function () {
-      bloc.style.display = 'block';
-      chevron.textContent = '▲ Fermer';
-      calculerPaieRTK();
-      afficherRegistreBulletins();
-    }
-  });
-}
-
-function toggleInventaireCabine() {
-  var bloc = document.getElementById('contenuInventaireCabine');
-  var chevron = document.getElementById('invChevron');
-  var estOuvert = bloc.style.display === 'block';
-  if (estOuvert) {
-    bloc.style.display = 'none';
-    chevron.textContent = '▼ Ouvrir';
-    return;
-  }
-  demanderConfirmationAvecCode({
-    titre: '📊 Ouvrir Inventaire & Bilan Mensuel',
-    message: 'Confirmez-vous l\'ouverture de l\'Inventaire & Bilan Mensuel de la Cabine ?',
-    exigerCode: false,
-    texteBouton: '✅ Ouvrir le Bilan',
-    onConfirm: function () {
-      bloc.style.display = 'block';
-      chevron.textContent = '▲ Fermer';
-      sauvegarderEtCalculerInventaire();
-    }
-  });
-}
-
-function afficherMsgPaie(texte) {
-  var el = document.getElementById('msgActionPaie');
-  if (!el) return;
-  el.textContent = texte;
-  setTimeout(function () {
-    if (el.textContent === texte) el.textContent = '';
-  }, 4000);
-}
-
-function afficherMsgInventaire(texte) {
-  var el = document.getElementById('msgActionInventaire');
-  if (!el) return;
-  el.textContent = texte;
-  setTimeout(function () {
-    if (el.textContent === texte) el.textContent = '';
-  }, 4000);
-}
-
-function calculerPaieRTK() {
-  var cfg = lireConfigPaie();
-  var baseMensuelle = cfg.baseMensuelle;
-  var joursRef = cfg.joursRef;
-  var tauxJour = baseMensuelle / joursRef;
-
-  var nom = (document.getElementById('paieNom').value || '').trim() || 'Employé';
-  var periode = (document.getElementById('paiePeriode').value || '').trim() || (document.getElementById('invMois').value || '').trim() || 'Mois en cours';
-  var joursPresents = Math.max(0, Number(document.getElementById('paieJoursPresents').value) || 0);
-  var absences = Math.max(0, Number(document.getElementById('paieAbsences').value) || 0);
-  var dimanches = Math.max(0, Number(document.getElementById('paieDimanches').value) || 0);
-  var tauxDimanche = Math.max(0, Number(document.getElementById('paieTauxDimanche').value) || 0);
-  var commissionsTotal = Math.max(0, Number(document.getElementById('paieCommissionsTotal').value) || 0);
-  var pctCommission = Math.max(0, Number(document.getElementById('paiePctCommission').value) || 0);
-  var depotTotal = Math.max(0, Number(document.getElementById('paieDepotTotal').value) || 0);
-  var pctDepot = Math.max(0, Number(document.getElementById('paiePctDepot').value) || 0);
-  var bonusSaisi = Math.max(0, Number(document.getElementById('paieBonus').value) || 0);
-  var retenues = Math.max(0, Number(document.getElementById('paieRetenues').value) || 0);
-
-  var joursPayes = Math.max(0, Math.min(joursRef, joursPresents - absences));
-  var salaireBase = Math.round(joursPayes * tauxJour);
-  var primeDimanche = Math.round(dimanches * tauxDimanche);
-  var partCommission = Math.round(commissionsTotal * (pctCommission / 100));
-  var primeDepot = Math.round(depotTotal * (pctDepot / 100));
-  var bonusAcquis = absences > 0 ? 0 : Math.round(bonusSaisi);
-  var netAPayer = Math.max(0, salaireBase + primeDimanche + partCommission + primeDepot + bonusAcquis - Math.round(retenues));
-
-  document.getElementById('resBase').textContent = formaterFC(salaireBase);
-  document.getElementById('resDimanche').textContent = formaterFC(primeDimanche);
-  document.getElementById('resCommission').textContent = formaterFC(partCommission);
-  document.getElementById('resDepot').textContent = formaterFC(primeDepot);
-  document.getElementById('resBonus').textContent = absences > 0
-    ? '0 FC (annulé - absence)'
-    : formaterFC(bonusAcquis);
-  document.getElementById('resRetenues').textContent = '- ' + formaterFC(retenues);
-  document.getElementById('resNet').textContent = formaterFC(netAPayer);
-
-  dernierCalculPaie = {
-    nom: nom,
-    periode: periode,
-    joursPresents: joursPresents,
-    joursRef: joursRef,
-    absences: absences,
-    dimanches: dimanches,
-    tauxDimanche: tauxDimanche,
-    commissionsTotal: commissionsTotal,
-    pctCommission: pctCommission,
-    depotTotal: depotTotal,
-    pctDepot: pctDepot,
-    labelDepot: cfg.labelDepot,
-    labelBonus: cfg.labelBonus,
-    labelRetenues: cfg.labelRetenues,
-    salaireBase: salaireBase,
-    primeDimanche: primeDimanche,
-    partCommission: partCommission,
-    primeDepot: primeDepot,
-    bonusAcquis: bonusAcquis,
-    retenues: Math.round(retenues),
-    net: netAPayer
-  };
-  return dernierCalculPaie;
-}
-
-function creerArchiveBulletinDepuisCalcul(p, motifArchivage) {
-  var archives = lireArchivesBulletins();
-  var maintenant = new Date();
-  var refCode = 'RTK-' + maintenant.getFullYear() +
-    String(maintenant.getMonth() + 1).padStart(2, '0') +
-    String(maintenant.getDate()).padStart(2, '0') + '-' +
-    String(maintenant.getHours()).padStart(2, '0') +
-    String(maintenant.getMinutes()).padStart(2, '0') +
-    String(maintenant.getSeconds()).padStart(2, '0');
-
-  var entree = {
-    id: 'bul_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-    reference: refCode,
-    dateArchivage: dateAujourdhui() + ' à ' + heureActuelle(),
-    motif: motifArchivage || 'Enregistrement bulletin',
-    nom: p.nom,
-    periode: p.periode,
-    joursPresents: p.joursPresents,
-    joursRef: p.joursRef,
-    absences: p.absences,
-    dimanches: p.dimanches,
-    tauxDimanche: p.tauxDimanche,
-    commissionsTotal: p.commissionsTotal,
-    pctCommission: p.pctCommission,
-    depotTotal: p.depotTotal,
-    pctDepot: p.pctDepot,
-    labelDepot: p.labelDepot,
-    labelBonus: p.labelBonus,
-    labelRetenues: p.labelRetenues,
-    salaireBase: p.salaireBase,
-    primeDimanche: p.primeDimanche,
-    partCommission: p.partCommission,
-    primeDepot: p.primeDepot,
-    bonusAcquis: p.bonusAcquis,
-    retenues: p.retenues,
-    net: p.net
-  };
-
-  archives.unshift(entree);
-  sauverArchivesBulletins(archives);
-  bulletinSelectionneId = entree.id;
-  afficherRegistreBulletins();
-  return entree;
-}
-
-function archiverBulletinActuelSeul() {
-  var p = calculerPaieRTK();
-  if (!p.nom || p.nom === 'Employé') {
-    var nomConfirme = prompt('Saisis le nom de l\'employé pour archiver son bulletin comme preuve :', p.nom);
-    if (nomConfirme === null) return;
-    if (nomConfirme.trim()) {
-      document.getElementById('paieNom').value = nomConfirme.trim();
-      p = calculerPaieRTK();
-    }
-  }
-  var b = creerArchiveBulletinDepuisCalcul(p, 'Enregistrement preuve');
-  jouerTonalite('stock');
-  afficherMsgPaie('💾 Bulletin archivé dans le dossier (Réf: ' + b.reference + ')');
-  notifier('💾 Bulletin enregistré dans le dossier');
-}
-
-function exporterPreuvesBulletinsJSON() {
-  var archives = lireArchivesBulletins();
-  if (!archives.length) {
-    jouerTonalite('erreur');
-    alert('ℹ️ Le dossier est vide : aucun bulletin enregistré à exporter.');
-    return;
-  }
-  var payload = {
-    application: 'CABINE RTK • FUNGURUME',
-    type: 'PREUVES_BULLETINS_PAIE',
-    dateExport: dateAujourdhui() + ' ' + heureActuelle(),
-    totalBulletins: archives.length,
-    bulletins: archives
-  };
-  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'RTK-Preuves-Bulletins-' + dateAujourdhui().replace(/\//g, '-') + '.json';
-  a.click();
-  jouerTonalite('stock');
-  notifier('📤 Preuves exportées en JSON (' + archives.length + ' bulletins)');
-}
-
-function declencherImportPreuvesJson() {
-  var inp = document.getElementById('inputImportPreuvesJson');
-  if (inp) {
-    inp.value = '';
-    inp.click();
-  }
-}
-
-function traiterFichierImportPreuvesJson(ev) {
-  var f = ev.target.files && ev.target.files[0];
-  if (!f) return;
-  var reader = new FileReader();
-  reader.onload = function (e) {
-    try {
-      var contenu = JSON.parse(e.target.result);
-      var entrants = Array.isArray(contenu) ? contenu : (Array.isArray(contenu.bulletins) ? contenu.bulletins : null);
-      if (!entrants || !entrants.length) {
-        jouerTonalite('erreur');
-        alert('❌ Aucun bulletin valide trouvé dans ce fichier JSON.');
-        return;
-      }
-      var existants = lireArchivesBulletins();
-      var ajoutes = 0;
-      entrants.forEach(function (b) {
-        if (!b || !b.nom) return;
-        var dejaPresent = existants.some(function (x) {
-          return (b.reference && x.reference === b.reference) || (b.id && x.id === b.id);
-        });
-        if (!dejaPresent) {
-          if (!b.id) b.id = 'bul_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          existants.unshift(b);
-          ajoutes++;
-        }
-      });
-      sauverArchivesBulletins(existants);
-      afficherRegistreBulletins();
-      jouerTonalite('stock');
-      notifier('📥 Import réussi : ' + ajoutes + ' bulletin(s) ajouté(s)');
-    } catch (err) {
-      jouerTonalite('erreur');
-      alert('❌ Fichier JSON invalide ou corrompu.');
-    }
-  };
-  reader.readAsText(f, 'UTF-8');
-}
-
-function genererHtmlModeleOfficielBulletin(b) {
-  var lblDepot = echapperHtml(b.labelDepot || 'Prime dépôts');
-  var lblBonus = echapperHtml(b.labelBonus || 'Bonus rigueur');
-  var lblRet = echapperHtml(b.labelRetenues || 'Retenues / Écarts caisse');
-  var lignesHtml = '';
-
-  lignesHtml += '<div class="rtk-payslip-row">' +
-    '<span>Salaire de base (' + Number(b.joursPresents || 0) + ' j / ' + Number(b.joursRef || 30) + ')</span>' +
-    '<strong>' + formaterFC(b.salaireBase || 0) + '</strong>' +
-    '</div>';
-
-  if (Number(b.primeDimanche || 0) > 0 || Number(b.dimanches || 0) > 0) {
-    lignesHtml += '<div class="rtk-payslip-row">' +
-      '<span>Prime dimanches (' + Number(b.dimanches || 0) + ' × ' + formaterFC(b.tauxDimanche || 0) + ')</span>' +
-      '<strong>' + formaterFC(b.primeDimanche || 0) + '</strong>' +
-      '</div>';
-  }
-
-  lignesHtml += '<div class="rtk-payslip-row">' +
-    '<span>Part commissions (' + Number(b.pctCommission || 0) + '%)</span>' +
-    '<strong>' + formaterFC(b.partCommission || 0) + '</strong>' +
-    '</div>';
-
-  lignesHtml += '<div class="rtk-payslip-row">' +
-    '<span>' + lblDepot + ' (' + Number(b.pctDepot || 0) + '%)</span>' +
-    '<strong>' + formaterFC(b.primeDepot || 0) + '</strong>' +
-    '</div>';
-
-  lignesHtml += '<div class="rtk-payslip-row">' +
-    '<span>' + lblBonus + (Number(b.absences || 0) > 0 ? ' (annulé - absence)' : '') + '</span>' +
-    '<strong>' + formaterFC(b.bonusAcquis || 0) + '</strong>' +
-    '</div>';
-
-  lignesHtml += '<div class="rtk-payslip-row retenue">' +
-    '<span>' + lblRet + '</span>' +
-    '<strong>- ' + formaterFC(b.retenues || 0) + '</strong>' +
-    '</div>';
-
-  return '<div class="rtk-payslip-sheet">' +
-    '<div class="rtk-payslip-header">' +
-      '<h3 class="rtk-payslip-title">BULLETIN DE PAIE - RTK CABINE</h3>' +
-      '<div class="rtk-payslip-meta">' +
-        'Employé : <strong>' + echapperHtml(b.nom || 'Employé') + '</strong> &nbsp;|&nbsp; Période : <strong>' + echapperHtml(b.periode || 'Mois en cours') + '</strong><br>' +
-        'Date d\'édition : ' + echapperHtml(b.dateArchivage || (dateAujourdhui() + ' ' + heureActuelle())) +
-        (b.reference ? ' &nbsp;|&nbsp; Réf : ' + echapperHtml(b.reference) : '') +
-      '</div>' +
-    '</div>' +
-    lignesHtml +
-    '<div class="rtk-payslip-net">' +
-      '<span>NET À PAYER :</span>' +
-      '<span>' + formaterFC(b.net || 0) + '</span>' +
-    '</div>' +
-    '<div class="rtk-payslip-sigs">' +
-      '<div class="rtk-payslip-sig-line">Signature Employeur</div>' +
-      '<div class="rtk-payslip-sig-line">Signature Employé (' + echapperHtml(b.nom || '') + ')</div>' +
-    '</div>' +
-  '</div>';
-}
-
-function afficherRegistreBulletins() {
-  var cont = document.getElementById('listeBulletinsArchives');
-  var badgeNb = document.getElementById('nbBulletinsArchives');
-  var elNbFiltres = document.getElementById('dossierNbFiltres');
-  var elTotalNet = document.getElementById('dossierTotalNet');
-  if (!cont) return;
-
-  var archives = lireArchivesBulletins();
-  if (badgeNb) badgeNb.textContent = String(archives.length);
-
-  var terme = ((document.getElementById('filtreRechercheBulletin') && document.getElementById('filtreRechercheBulletin').value) || '').trim().toLowerCase();
-  var filtres = archives.filter(function (b) {
-    if (!terme) return true;
-    var texte = ((b.nom || '') + ' ' + (b.periode || '') + ' ' + (b.reference || '') + ' ' + (b.dateArchivage || '')).toLowerCase();
-    return texte.indexOf(terme) !== -1;
-  });
-
-  var sommeNet = 0;
-  filtres.forEach(function (b) { sommeNet += Number(b.net || 0); });
-  if (elNbFiltres) elNbFiltres.textContent = String(filtres.length);
-  if (elTotalNet) elTotalNet.textContent = formaterFC(sommeNet);
-
-  if (!filtres.length) {
-    cont.innerHTML = '<div style="color:#64748b;font-style:italic;padding:8px 2px">Aucun bulletin enregistré dans le dossier pour ce critère. Cliquez sur « 💾 Enregistrer Bulletin (Preuve) » pour classer un bulletin.</div>';
-    document.getElementById('detailBulletinSelectionne').innerHTML = '';
-    return;
-  }
-
-  cont.innerHTML = filtres.map(function (b) {
-    var estSel = (bulletinSelectionneId === b.id);
-    return '<div class="bulletin-folder-card" style="' + (estSel ? 'border:1.5px solid #1d4ed8;background:#f0f7ff;' : '') + '">' +
-      '<div style="min-width:0">' +
-        '<div><strong>📄 ' + echapperHtml(b.nom) + '</strong> <span style="background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:99px;font-size:10.5px;font-weight:bold">' + echapperHtml(b.periode || 'Mois') + '</span></div>' +
-        '<div style="font-size:11px;color:#475569;margin-top:2px">Net: <strong style="color:#065f46">' + formaterFC(b.net) + '</strong> • Réf: ' + echapperHtml(b.reference || '-') + '</div>' +
-        '<div style="font-size:10.5px;color:#64748b">Classé le ' + echapperHtml(b.dateArchivage || '') + '</div>' +
-      '</div>' +
-      '<div style="display:flex;gap:4px;flex-shrink:0">' +
-        '<button type="button" onclick="voirPreuveBulletin(\'' + b.id + '\')" style="width:auto;padding:5px 8px;font-size:11px;border-radius:5px;background:#1d4ed8;color:#fff">👁️ Voir</button>' +
-        '<button type="button" onclick="imprimerArchiveBulletin(\'' + b.id + '\')" style="width:auto;padding:5px 8px;font-size:11px;border-radius:5px;background:#334155;color:#fff">🖨️</button>' +
-        '<button type="button" onclick="supprimerArchiveBulletin(\'' + b.id + '\')" style="width:auto;padding:5px 8px;font-size:11px;border-radius:5px;background:#fee2e2;color:#b91c1c">🗑️</button>' +
-      '</div>' +
-    '</div>';
+  var htmlStk = stkFiltre.slice().reverse().map(function(h){
+    var uniteAff = (h.type === 'unites' || h.type === 'unites_gros') ? ' u' : ' CDF';
+    var grosBadge = (h.type === 'unites_gros') ? ' <span class="badge b-green">Gros sans virgule</span>' : '';
+    var btnSupprStk = patron ? (' <button class="btn-del-msg" onclick="supprimerMouvementStockParJour(\'' + h.id + '\',\'' + (h.date || '') + '\')">🗑️</button>') : '';
+    return '<div class="row-item"><div><b>' + (h.reseau||'') + '</b> (' + h.action + ')' + grosBadge + '<small>' + h.qui + ' • ' + h.date + ' ' + h.heure + ' • ' + h.motif + '</small></div><div style="display:flex;align-items:center;gap:6px"><b>' + Number(h.montant).toLocaleString() + uniteAff + '</b>' + btnSupprStk + '</div></div>';
   }).join('');
 
-  if (bulletinSelectionneId) {
-    var selB = archives.find(function (x) { return x.id === bulletinSelectionneId; });
-    if (selB) {
-      rendrePanelDetailBulletin(selB);
-    } else {
-      document.getElementById('detailBulletinSelectionne').innerHTML = '';
-    }
-  }
-}
+  var htmlCai = caiFiltre.slice().reverse().map(function(h){
+    var btnSupprCai = patron ? (' <button class="btn-del-msg" onclick="supprimerMouvementCaisseParId(\'' + h.id + '\')">🗑️</button>') : '';
+    return '<div class="row-item"><div><b>💵 Caisse Espèces</b> (' + h.action + ')<small>' + h.qui + ' • ' + h.date + ' ' + h.heure + ' • ' + h.motif + '</small></div><div style="display:flex;align-items:center;gap:6px"><b>' + Number(h.montant).toLocaleString() + ' CDF</b>' + btnSupprCai + '</div></div>';
+  }).join('');
 
-function rendrePanelDetailBulletin(b) {
-  var zoneDetail = document.getElementById('detailBulletinSelectionne');
-  if (!zoneDetail || !b) return;
-  zoneDetail.innerHTML =
-    '<div class="bulletin-detail-panel">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">' +
-        '<strong style="color:#0f172a">🧾 Aperçu Officiel • ' + echapperHtml(b.reference || '') + '</strong>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-          '<button type="button" onclick="chargerBulletinDansCalculateur(\'' + b.id + '\')" style="width:auto;padding:4px 8px;font-size:11px;border-radius:5px;background:#0f766e;color:#fff">↩️ Charger</button>' +
-          '<button type="button" onclick="imprimerArchiveBulletin(\'' + b.id + '\')" style="width:auto;padding:4px 8px;font-size:11px;border-radius:5px;background:#1e3a8a;color:#fff">🖨️ Imprimer / PDF</button>' +
-          '<button type="button" onclick="fermerDetailBulletin()" style="width:auto;padding:4px 8px;font-size:11px;border-radius:5px;background:#e2e8f0;color:#334155">✕</button>' +
-        '</div>' +
-      '</div>' +
-      genererHtmlModeleOfficielBulletin(b) +
-    '</div>';
-}
+  var htmlFrs = frsFiltre.slice().reverse().map(function(h){
+    var btnSupprFrs = patron ? (' <button class="btn-del-msg" onclick="supprimerMouvementFraisParId(\'' + h.id + '\')">🗑️</button>') : '';
+    return '<div class="row-item"><div><b>💰 Caisse Frais</b> (' + (h.action || 'ajout') + ')<small>' + h.qui + ' • ' + h.date + ' ' + h.heure + ' • ' + (h.motif || '') + '</small></div><div style="display:flex;align-items:center;gap:6px"><b>+' + Number(h.montant).toLocaleString() + ' CDF</b>' + btnSupprFrs + '</div></div>';
+  }).join('');
 
-function voirPreuveBulletin(id) {
-  bulletinSelectionneId = id;
-  afficherRegistreBulletins();
-}
+  document.getElementById('listeMouvementsStockCaisse').innerHTML = (htmlStk + htmlCai + htmlFrs) || '<small style="color:var(--muted)">Aucun mouvement pour ' + (jourSelectionneHistorique === 'TOUS' ? 'la période' : 'le ' + jourActifFiltre) + '</small>';
 
-function fermerDetailBulletin() {
-  bulletinSelectionneId = null;
-  var zoneDetail = document.getElementById('detailBulletinSelectionne');
-  if (zoneDetail) zoneDetail.innerHTML = '';
-  afficherRegistreBulletins();
-}
+  rendreModulePertes();
 
-function chargerBulletinDansCalculateur(id) {
-  var b = lireArchivesBulletins().find(function (x) { return x.id === id; });
-  if (!b) return;
-  document.getElementById('paieNom').value = b.nom || '';
-  document.getElementById('paiePeriode').value = b.periode || '';
-  document.getElementById('paieJoursPresents').value = b.joursPresents !== undefined ? b.joursPresents : 30;
-  document.getElementById('paieAbsences').value = b.absences || 0;
-  document.getElementById('paieDimanches').value = b.dimanches || 0;
-  document.getElementById('paieTauxDimanche').value = b.tauxDimanche || 4000;
-  document.getElementById('paieCommissionsTotal').value = b.commissionsTotal || 0;
-  document.getElementById('paiePctCommission').value = b.pctCommission !== undefined ? b.pctCommission : 15;
-  document.getElementById('paieDepotTotal').value = b.depotTotal || 0;
-  document.getElementById('paiePctDepot').value = b.pctDepot !== undefined ? b.pctDepot : 10;
-  document.getElementById('paieRetenues').value = b.retenues || 0;
-  calculerPaieRTK();
-  notifier('↩️ Données du bulletin chargées dans le calculateur');
-}
-
-function imprimerArchiveBulletin(id) {
-  var b = lireArchivesBulletins().find(function (x) { return x.id === id; });
-  if (!b) return;
-  lancerImpressionBulletinObj(b);
-}
-
-function supprimerArchiveBulletin(id) {
-  var archives = lireArchivesBulletins();
-  var b = archives.find(function (x) { return x.id === id; });
-  if (!b) return;
-  demanderConfirmationAvecCode({
-    titre: '🗑️ Supprimer un Bulletin Preuve',
-    message: 'Code Patron requis pour supprimer définitivement le bulletin ' + (b.reference || '') + ' de ' + b.nom + ' (' + formaterFC(b.net) + ').',
-    exigerCode: true,
-    codePatronUniquement: true,
-    texteBouton: '🗑️ Supprimer',
-    onConfirm: function () {
-      var maj = lireArchivesBulletins().filter(function (x) { return x.id !== id; });
-      sauverArchivesBulletins(maj);
-      if (bulletinSelectionneId === id) bulletinSelectionneId = null;
-      afficherRegistreBulletins();
-      jouerTonalite('suppression');
-      notifier('🗑️ Bulletin supprimé du registre');
-    }
+  var nbM = 0, totOpsJour = 0, fraisOpsJour = 0;
+  var toutesOps = [];
+  employes.forEach(function(e){
+    chargerSac(e.code).forEach(function(v){
+      toutesOps.push(v);
+      if(v.date === jourActifFiltre){
+        if(norm(v.vendeur) === norm(u)){
+          nbM++;
+          totOpsJour += Number(v.montant || 0);
+          fraisOpsJour += Number(v.frais || 0);
+        }
+      }
+    });
   });
+  document.getElementById('titreMiniResume').textContent = '📊 Résumé (' + jourActifFiltre + ') • ' + u;
+  document.getElementById('kpiNb').textContent = nbM;
+  document.getElementById('kpiTotal').textContent = totOpsJour.toLocaleString();
+  document.getElementById('kpiFrais').textContent = fraisOpsJour.toLocaleString();
+
+  var selP = document.getElementById('filtrePatron');
+  var valAvantP = selP.value || 'TOUT';
+  selP.innerHTML = '<option value="TOUT">Tous les comptes</option>' + employes.map(function(e){ return '<option value="' + e.code + '">' + e.nom + '</option>'; }).join('');
+  selP.value = valAvantP;
+
+  var filtreC = selP.value;
+  var opsFiltrees = toutesOps.filter(function(v){
+    var matchJour = (jourSelectionneHistorique === 'TOUS') || (v.date === jourActifFiltre);
+    var matchCompte = (filtreC === 'TOUT') || (v.vendeurCode === filtreC);
+    return matchJour && matchCompte;
+  });
+
+  var cumulParVendeur = {};
+  var totalGeneralFiltre = 0;
+  var totalFraisFiltre = 0;
+  opsFiltrees.forEach(function(v){
+    var k = norm(v.vendeur);
+    var m = Number(v.montant || 0);
+    cumulParVendeur[k] = (cumulParVendeur[k] || 0) + m;
+    totalGeneralFiltre += m;
+    totalFraisFiltre += Number(v.frais || 0);
+  });
+
+  var badgeHist = document.getElementById('badgeTotalHistorique');
+  if(badgeHist) badgeHist.textContent = String(opsFiltrees.length);
+
+  var lignesResume = employes.map(function(e){
+    var nb = 0, m = 0, f = 0;
+    opsFiltrees.forEach(function(v){ if(v.vendeurCode === e.code){ nb++; m += Number(v.montant||0); f += Number(v.frais||0); } });
+    return '<tr><td><b>' + e.nom + '</b></td><td>' + nb + '</td><td><b>' + m.toLocaleString() + ' FC</b></td><td>' + f.toLocaleString() + ' FC</td></tr>';
+  }).join('');
+
+  document.getElementById('resumePatronTable').innerHTML =
+    '<div style="font-size:12px;font-weight:800;color:var(--primary-dark);margin-bottom:4px">📅 Période affichée : ' + (jourSelectionneHistorique === 'TOUS' ? 'Toutes les dates' : jourActifFiltre) + ' • Total : ' + totalGeneralFiltre.toLocaleString() + ' FC (Frais: ' + totalFraisFiltre.toLocaleString() + ' FC)</div>' +
+    '<div class="table-wrap"><table class="tbl"><tr><th>Compte</th><th>Op.</th><th>Total</th><th>Frais</th></tr>' +
+    lignesResume +
+    '<tr class="tr-total-bas"><td>🏆 TOTAL</td><td>' + opsFiltrees.length + '</td><td>' + totalGeneralFiltre.toLocaleString() + ' FC</td><td>' + totalFraisFiltre.toLocaleString() + ' FC</td></tr>' +
+    '</table></div>';
+
+  document.getElementById('listeOperations').innerHTML = opsFiltrees.slice().reverse().map(function(v){
+    var totVend = Number(cumulParVendeur[norm(v.vendeur)] || 0);
+    var btnSupprOp = patron ? ('<button class="btn-del-msg" onclick="supprimerOperationClientParId(\'' + (v.id || '') + '\',\'' + (v.vendeurCode || '') + '\')">🗑️</button>') : '';
+    return '<div class="row-item"><div><b>' + libelleOperationAvecReseau(v.service, v.detail) + '</b> <span class="badge b-blue">' + v.vendeur + '</span>' +
+      '<small>' + (v.client||'') + (v.numero ? ' • ' + v.numero : '') + ' • ' + (v.date||'') + ' ' + v.heure + (v.frais ? ' • Frais: ' + Number(v.frais).toLocaleString() + ' FC' : '') + '</small>' +
+      '<span class="sub-total-tag">Total ' + v.vendeur + ' : ' + totVend.toLocaleString() + ' FC</span></div>' +
+      '<div style="display:flex;align-items:center;gap:6px"><b style="color:var(--primary-dark)">' + Number(v.montant).toLocaleString() + ' FC</b>' + btnSupprOp + '</div></div>';
+  }).join('') || '<small style="color:var(--muted)">Aucune opération enregistrée pour ce filtre.</small>';
+
+  document.getElementById('boxEnvoiRemarque').style.display = patron ? 'none' : 'block';
+  document.getElementById('boxEnvoiPatron').style.display = patron ? 'block' : 'none';
+  document.getElementById('zonePatronAdmin').style.display = patron ? 'block' : 'none';
+  var zoneLien = document.getElementById('zoneLienPatron');
+  var inpLien = document.getElementById('lienAppPartage');
+  if(zoneLien){
+    zoneLien.style.display = patron ? 'block' : 'none';
+    if(patron && inpLien) inpLien.value = window.location.href;
+  }
+  document.getElementById('destUniquePatron').innerHTML = employes.map(function(e){ return '<option value="' + e.nom + '">' + e.nom + '</option>'; }).join('');
+
+  var msgsVisibles = remarquesEquipe.filter(function(r){
+    return patron || r.typeMessage === 'commun' || norm(r.auteur) === norm(u) || norm(r.destinataire) === norm(u);
+  });
+  var badgeRem = document.getElementById('badgeRemarques');
+  if(badgeRem) badgeRem.textContent = String(msgsVisibles.length);
+
+  document.getElementById('listeRemarques').innerHTML = msgsVisibles.slice().reverse().map(function(r){
+    var peutSuppr = patron || norm(r.auteur) === norm(u);
+    var btnSuppr = peutSuppr ? ('<button class="btn-del-msg" onclick="supprimerMessageOuRemarque(\'' + r.id + '\')">🗑️ Suppr</button>') : '';
+    var h = '<div class="msg-card"><div class="msg-head"><div><b>' + r.auteur + '</b> → <b>' + (r.destinataire||'RYCKIEL') + '</b> <small style="display:inline">' + r.date + ' ' + r.heure + '</small></div>' + btnSuppr + '</div><div style="margin-top:4px">' + r.message + '</div>';
+    if(r.reponsePatron) h += '<div style="margin-top:6px;padding:6px 8px;background:#F0FDF4;border-radius:8px;font-size:12px;color:#166534"><b>RYCKIEL :</b> ' + r.reponsePatron + '</div>';
+    else if(patron && norm(r.auteur) !== 'RYCKIEL') h += '<div style="display:flex;gap:6px;margin-top:6px"><input id="rep_' + r.id + '" placeholder="Répondre..." style="margin:0;padding:8px;font-size:12px"><button class="btn-sm btn-green" onclick="repondreRemarque(\'' + r.id + '\')">OK</button></div>';
+    return h + '</div>';
+  }).join('') || '<small style="color:var(--muted)">Aucun message</small>';
 }
 
-function reinitialiserCalculPaie() {
-  var cfg = lireConfigPaie();
-  document.getElementById('paieNom').value = '';
-  document.getElementById('paiePeriode').value = '';
-  document.getElementById('paieJoursPresents').value = cfg.joursRef;
-  document.getElementById('paieAbsences').value = 0;
-  document.getElementById('paieDimanches').value = 0;
-  document.getElementById('paieTauxDimanche').value = 4000;
-  document.getElementById('paieCommissionsTotal').value = 0;
-  document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-  document.getElementById('paieDepotTotal').value = 0;
-  document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  document.getElementById('paieBonus').value = cfg.bonusDefaut;
-  document.getElementById('paieRetenues').value = 0;
-  calculerPaieRTK();
-  afficherMsgPaie('Formulaire de paie réinitialisé.');
-}
+function initialiserApplication(){
+  rechargerVariablesDepuisLocalStorage();
+  jourSelectionneHistorique = dateAujourdhui();
+  peuplerSelectForfaits();
+  rendreGestionForfaits();
+  majAlerteHonneteDepotRetrait();
+  choisirTypeOp('Dépôt - Transfert Monnaie');
 
-function copierResumePaie() {
-  var p = calculerPaieRTK();
-  var texte = [
-    'BULLETIN DE PAIE - RTK CABINE',
-    'Employé : ' + p.nom + ' | Période : ' + p.periode,
-    'Présence : ' + p.joursPresents + ' j / ' + p.joursRef + ' (Absences : ' + p.absences + ')',
-    '- Salaire de base : ' + formaterFC(p.salaireBase),
-    '- Prime dimanches (' + p.dimanches + ') : ' + formaterFC(p.primeDimanche),
-    '- Part commissions (' + p.pctCommission + '%) : ' + formaterFC(p.partCommission),
-    '- ' + p.labelDepot + ' (' + p.pctDepot + '%) : ' + formaterFC(p.primeDepot),
-    '- ' + p.labelBonus + ' : ' + formaterFC(p.bonusAcquis),
-    '- ' + p.labelRetenues + ' : - ' + formaterFC(p.retenues),
-    'NET À PAYER : ' + formaterFC(p.net)
-  ].join('\n');
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(texte).then(function () {
-      afficherMsgPaie('Résumé de paie copié dans le presse-papiers.');
-    }).catch(function () {
-      copierSecours(texte);
-      afficherMsgPaie('Résumé de paie copié.');
-    });
+  var uActif = getUser();
+  if(uActif){
+    document.getElementById('login').style.display = 'none';
   } else {
-    copierSecours(texte);
-    afficherMsgPaie('Résumé de paie copié.');
+    document.getElementById('login').style.display = 'flex';
   }
+  afficher();
 }
 
-function lancerImpressionBulletinObj(b) {
-  var win = window.open('', '_blank', 'width=720,height=640');
-  if (!win) {
-    afficherMsgPaie('Autorisez les fenêtres pop-up pour imprimer le bulletin.');
-    return;
-  }
-  var corpsOfficiel = genererHtmlModeleOfficielBulletin(b);
-  win.document.write(
-    '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Bulletin de Paie - ' + echapperHtml(b.nom || 'Employé') + '</title><style>' +
-    'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:28px;color:#0f172a;background:#fff}' +
-    '.rtk-payslip-sheet{max-width:600px;margin:0 auto;padding:12px 4px;border:none}' +
-    '.rtk-payslip-header{margin-bottom:14px}' +
-    '.rtk-payslip-title{margin:0 0 6px;font-size:16px;font-weight:800;letter-spacing:0.3px;color:#0f172a}' +
-    '.rtk-payslip-meta{font-size:12.5px;color:#475569;line-height:1.5}' +
-    '.rtk-payslip-row{display:flex;justify-content:space-between;align-items:center;padding:9px 2px;border-bottom:1px solid #e2e8f0;font-size:13.5px;color:#1e293b}' +
-    '.rtk-payslip-row.retenue{color:#dc2626}' +
-    '.rtk-payslip-net{display:flex;justify-content:space-between;align-items:center;padding:12px 2px 6px;font-size:15px;font-weight:800;color:#0f172a}' +
-    '.rtk-payslip-sigs{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:46px;text-align:center;font-size:12.5px;color:#334155}' +
-    '.rtk-payslip-sig-line{border-top:1px solid #94a3b8;padding-top:7px}' +
-    '</style></head><body>' +
-    corpsOfficiel +
-    '<script>window.onload=function(){window.print();}<\/script>' +
-    '</body></html>'
-  );
-  win.document.close();
-}
+restaurerDepuisIDBSiVide(function(){
+  initialiserApplication();
 
-function imprimerBulletinPaie() {
-  var p = calculerPaieRTK();
-  var bArchive = creerArchiveBulletinDepuisCalcul(p, 'Impression & Archivage');
-  afficherMsgPaie('🖨️ Bulletin archivé (Réf: ' + bArchive.reference + ') et prêt à imprimer.');
-  lancerImpressionBulletinObj(bArchive);
-}
-
-function ajouterPaieAInventaire() {
-  var p = calculerPaieRTK();
-  var idxExistant = -1;
-  for (var i = 0; i < paiesEnregistrees.length; i++) {
-    if (paiesEnregistrees[i].nom.toLowerCase() === p.nom.toLowerCase()) {
-      idxExistant = i;
-      break;
-    }
-  }
-  var entree = {
-    nom: p.nom,
-    net: p.net,
-    details: p.joursPresents + 'j/' + p.joursRef + ', abs:' + p.absences + ', dim:' + p.dimanches
-  };
-  if (idxExistant >= 0) {
-    paiesEnregistrees[idxExistant] = entree;
-  } else {
-    paiesEnregistrees.push(entree);
-  }
-  creerArchiveBulletinDepuisCalcul(p, 'Enregistré avec inventaire');
-  afficherListePaiesEnregistrees();
-  sauvegarderEtCalculerInventaire();
-  afficherMsgPaie('Paie de ' + p.nom + ' (' + formaterFC(p.net) + ') ajoutée à l\'inventaire et archivée.');
-}
-
-function supprimerPaieEnregistree(index) {
-  paiesEnregistrees.splice(index, 1);
-  afficherListePaiesEnregistrees();
-  sauvegarderEtCalculerInventaire();
-}
-
-function afficherListePaiesEnregistrees() {
-  var conteneur = document.getElementById('listePaiesEnregistrees');
-  if (!paiesEnregistrees.length) {
-    conteneur.innerHTML = '<em style="color: #64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez le total manuel ci-dessous.</em>';
-    return;
-  }
-  var html = '';
-  for (var i = 0; i < paiesEnregistrees.length; i++) {
-    var item = paiesEnregistrees[i];
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:5px 8px;border:1px solid #fecaca;border-radius:4px;margin-bottom:4px;">' +
-      '<span><strong>' + echapperHtml(item.nom) + '</strong> <small style="color:#64748b;">(' + echapperHtml(item.details) + ')</small></span>' +
-      '<span><strong style="color:#991b1b;margin-right:8px;">' + formaterFC(item.net) + '</strong>' +
-      '<button type="button" onclick="supprimerPaieEnregistree(' + i + ')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:3px;padding:2px 6px;cursor:pointer;font-weight:bold;width:auto;">✕</button></span>' +
-      '</div>';
-  }
-  conteneur.innerHTML = html;
-}
-
-function sauvegarderEtCalculerInventaire() {
-  var mois = (document.getElementById('invMois').value || '').trim();
-  var capitalDebut = Math.max(0, Number(document.getElementById('invCapitalDebut').value) || 0);
-  var cashFin = Math.max(0, Number(document.getElementById('invCashFin').value) || 0);
-  var floatFin = Math.max(0, Number(document.getElementById('invFloatFin').value) || 0);
-  var stockUnitesInv = Math.max(0, Number(document.getElementById('invStockUnites').value) || 0);
-
-  var gainMobileMoney = Math.max(0, Number(document.getElementById('invGainMobileMoney').value) || 0);
-  var gainUnites = Math.max(0, Number(document.getElementById('invGainUnites').value) || 0);
-  var autresRevenus = Math.max(0, Number(document.getElementById('invAutresRevenus').value) || 0);
-
-  var salairesManuels = Math.max(0, Number(document.getElementById('invSalairesManuels').value) || 0);
-  var chargesFixes = Math.max(0, Number(document.getElementById('invChargesFixes').value) || 0);
-  var pertesDiverses = Math.max(0, Number(document.getElementById('invPertesDiverses').value) || 0);
-
-  var totalAvoirs = cashFin + floatFin + stockUnitesInv;
-  var variationCapital = totalAvoirs - capitalDebut;
-  var totalGains = gainMobileMoney + gainUnites + autresRevenus;
-
-  var sommePaiesAuto = 0;
-  for (var i = 0; i < paiesEnregistrees.length; i++) {
-    sommePaiesAuto += Number(paiesEnregistrees[i].net) || 0;
-  }
-  var totalSalaires = sommePaiesAuto + salairesManuels;
-  var totalChargesEtPertes = chargesFixes + pertesDiverses;
-  var totalDepenses = totalSalaires + totalChargesEtPertes;
-  var beneficeNet = totalGains - totalDepenses;
-
-  document.getElementById('resInvTotalAvoirs').textContent = formaterFC(totalAvoirs);
-  document.getElementById('resInvVariationCapital').textContent = (variationCapital >= 0 ? '+ ' : '- ') + formaterFC(Math.abs(variationCapital));
-  document.getElementById('resInvTotalGains').textContent = formaterFC(totalGains);
-  document.getElementById('resInvNbEmployes').textContent = paiesEnregistrees.length;
-  document.getElementById('resInvTotalSalaires').textContent = formaterFC(totalSalaires);
-  document.getElementById('resInvTotalDepenses').textContent = formaterFC(totalDepenses);
-
-  document.getElementById('bilanGainsBruts').textContent = formaterFC(totalGains);
-  document.getElementById('bilanTotalSalaires').textContent = '- ' + formaterFC(totalSalaires);
-  document.getElementById('bilanTotalCharges').textContent = '- ' + formaterFC(totalChargesEtPertes);
-  document.getElementById('bilanBeneficeNet').textContent = (beneficeNet >= 0 ? '' : '- ') + formaterFC(Math.abs(beneficeNet));
-
-  var carte = document.getElementById('carteResultatNetCabine');
-  var statut = document.getElementById('bilanStatutTexte');
-  if (beneficeNet >= 0) {
-    carte.style.background = '#ecfdf5';
-    carte.style.borderColor = '#059669';
-    carte.style.color = '#064e3b';
-    statut.textContent = '✅ Cabine rentable : bénéfice net conservé après paie des employés et charges.';
-  } else {
-    carte.style.background = '#fef2f2';
-    carte.style.borderColor = '#dc2626';
-    carte.style.color = '#7f1d1d';
-    statut.textContent = '⚠️ Déficit ce mois-ci : les salaires et charges dépassent les gains bruts.';
-  }
-
-  var donneesSauvegarde = {
-    mois: mois,
-    capitalDebut: capitalDebut,
-    cashFin: cashFin,
-    floatFin: floatFin,
-    stockUnites: stockUnitesInv,
-    gainMobileMoney: gainMobileMoney,
-    gainUnites: gainUnites,
-    autresRevenus: autresRevenus,
-    salairesManuels: salairesManuels,
-    chargesFixes: chargesFixes,
-    pertesDiverses: pertesDiverses,
-    paiesEnregistrees: paiesEnregistrees
-  };
-  try {
-    localStorage.setItem(CLE_STOCKAGE_INVENTAIRE, JSON.stringify(donneesSauvegarde));
-  } catch (e) {}
-
-  return {
-    mois: mois || 'Mois en cours',
-    capitalDebut: capitalDebut,
-    totalAvoirs: totalAvoirs,
-    variationCapital: variationCapital,
-    totalGains: totalGains,
-    totalSalaires: totalSalaires,
-    totalChargesEtPertes: totalChargesEtPertes,
-    beneficeNet: beneficeNet
-  };
-}
-
-function copierBilanMensuel() {
-  var b = sauvegarderEtCalculerInventaire();
-  var detailEmp = paiesEnregistrees.length
-    ? paiesEnregistrees.map(function (e) { return '  • ' + e.nom + ' : ' + formaterFC(e.net); }).join('\n')
-    : '  • Aucun détail employé enregistré';
-
-  var texte = [
-    'INVENTAIRE & BILAN MENSUEL - RTK CABINE',
-    'Période : ' + b.mois,
-    '----------------------------------',
-    '1. CAPITAL & AVOIRS :',
-    '- Capital début : ' + formaterFC(b.capitalDebut),
-    '- Total avoirs fin (Cash + Float + Stock) : ' + formaterFC(b.totalAvoirs),
-    '- Variation capital : ' + (b.variationCapital >= 0 ? '+ ' : '- ') + formaterFC(Math.abs(b.variationCapital)),
-    '2. GAINS & DÉPENSES :',
-    '- Gains bruts générés : ' + formaterFC(b.totalGains),
-    '- Paie totale employés : - ' + formaterFC(b.totalSalaires),
-    detailEmp,
-    '- Charges & pertes cabine : - ' + formaterFC(b.totalChargesEtPertes),
-    '----------------------------------',
-    'BÉNÉFICE NET CABINE : ' + (b.beneficeNet >= 0 ? '' : '- ') + formaterFC(Math.abs(b.beneficeNet))
-  ].join('\n');
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(texte).then(function () {
-      afficherMsgInventaire('Bilan mensuel copié dans le presse-papiers.');
-    }).catch(function () {
-      copierSecours(texte);
-      afficherMsgInventaire('Bilan mensuel copié.');
-    });
-  } else {
-    copierSecours(texte);
-    afficherMsgInventaire('Bilan mensuel copié.');
-  }
-}
-
-function imprimerBilanMensuel() {
-  var b = sauvegarderEtCalculerInventaire();
-  var win = window.open('', '_blank', 'width=720,height=650');
-  if (!win) {
-    afficherMsgInventaire('Autorisez les fenêtres pop-up pour imprimer le bilan.');
-    return;
-  }
-  var rowsEmp = '';
-  for (var i = 0; i < paiesEnregistrees.length; i++) {
-    rowsEmp += '<tr><td>Salaire : ' + echapperHtml(paiesEnregistrees[i].nom) + '</td><td style="text-align:right;color:#b91c1c;">- ' + formaterFC(paiesEnregistrees[i].net) + '</td></tr>';
-  }
-  win.document.write(
-    '<html><head><title>Bilan Mensuel - RTK Cabine</title><style>' +
-    'body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}' +
-    'h2{color:#065f46;border-bottom:2px solid #065f46;padding-bottom:6px}' +
-    'table{width:100%;border-collapse:collapse;margin-top:12px}' +
-    'td,th{border:1px solid #cbd5e1;padding:8px;font-size:13px}' +
-    '.net{font-size:16px;font-weight:bold;background:#ecfdf5}' +
-    '</style></head><body>' +
-    '<h2>INVENTAIRE & BILAN MENSUEL - RTK CABINE</h2>' +
-    '<p><strong>Période :</strong> ' + echapperHtml(b.mois) + '</p>' +
-    '<table>' +
-    '<tr><td>Capital début de mois</td><td style="text-align:right;">' + formaterFC(b.capitalDebut) + '</td></tr>' +
-    '<tr><td>Total avoirs fin de mois (Cash + Float + Unités)</td><td style="text-align:right;">' + formaterFC(b.totalAvoirs) + '</td></tr>' +
-    '<tr><td><strong>Total Gains Bruts Cabine</strong></td><td style="text-align:right;"><strong>' + formaterFC(b.totalGains) + '</strong></td></tr>' +
-    rowsEmp +
-    '<tr><td>Total Masse Salariale</td><td style="text-align:right;color:#b91c1c;">- ' + formaterFC(b.totalSalaires) + '</td></tr>' +
-    '<tr><td>Charges fixes &amp; pertes</td><td style="text-align:right;color:#b91c1c;">- ' + formaterFC(b.totalChargesEtPertes) + '</td></tr>' +
-    '<tr class="net"><td>BÉNÉFICE NET CABINE</td><td style="text-align:right;">' + (b.beneficeNet >= 0 ? '' : '- ') + formaterFC(Math.abs(b.beneficeNet)) + '</td></tr>' +
-    '</table>' +
-    '<script>window.onload=function(){window.print();}<\/script>' +
-    '</body></html>'
-  );
-  win.document.close();
-}
-
-function reinitialiserInventaireMois() {
-  var capitalActuel = Math.max(0, Number(document.getElementById('invCashFin').value) || 0) +
-    Math.max(0, Number(document.getElementById('invFloatFin').value) || 0) +
-    Math.max(0, Number(document.getElementById('invStockUnites').value) || 0);
-
-  document.getElementById('invMois').value = '';
-  document.getElementById('invCapitalDebut').value = capitalActuel;
-  document.getElementById('invCashFin').value = 0;
-  document.getElementById('invFloatFin').value = 0;
-  document.getElementById('invStockUnites').value = 0;
-  document.getElementById('invGainMobileMoney').value = 0;
-  document.getElementById('invGainUnites').value = 0;
-  document.getElementById('invAutresRevenus').value = 0;
-  document.getElementById('invSalairesManuels').value = 0;
-  document.getElementById('invChargesFixes').value = 0;
-  document.getElementById('invPertesDiverses').value = 0;
-  paiesEnregistrees = [];
-  afficherListePaiesEnregistrees();
-  sauvegarderEtCalculerInventaire();
-  afficherMsgInventaire('Nouveau mois démarré (le total des avoirs précédents a été reporté en capital de début).');
-}
-
-function copierSecours(texte) {
-  var zone = document.createElement('textarea');
-  zone.value = texte;
-  document.body.appendChild(zone);
-  zone.select();
-  try { document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(zone);
-}
-
-function chargerFormulairePaie() {
-  var cfg = lireConfigPaie();
-  document.getElementById('cfgBaseMensuelle').value = cfg.baseMensuelle;
-  document.getElementById('cfgJoursRef').value = cfg.joursRef;
-  document.getElementById('cfgBonusDefaut').value = cfg.bonusDefaut;
-  document.getElementById('cfgPctDefaut').value = cfg.pctDefaut;
-  document.getElementById('cfgPctDepotDefaut').value = cfg.pctDepotDefaut;
-  document.getElementById('cfgLabelDepot').value = cfg.labelDepot;
-  document.getElementById('cfgLabelBonus').value = cfg.labelBonus;
-  document.getElementById('cfgLabelRetenues').value = cfg.labelRetenues;
-  document.getElementById('paieJoursPresents').value = cfg.joursRef;
-  document.getElementById('paieBonus').value = cfg.bonusDefaut;
-  document.getElementById('paiePctCommission').value = cfg.pctDefaut;
-  document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
-  mettreAJourLibellesPaie(cfg);
-  calculerPaieRTK();
-  afficherRegistreBulletins();
-}
-
-function chargerInventaire() {
-  try {
-    var brut = localStorage.getItem(CLE_STOCKAGE_INVENTAIRE);
-    if (!brut) {
-      sauvegarderEtCalculerInventaire();
-      return;
-    }
-    var d = JSON.parse(brut);
-    document.getElementById('invMois').value = d.mois || '';
-    document.getElementById('invCapitalDebut').value = d.capitalDebut || 0;
-    document.getElementById('invCashFin').value = d.cashFin || 0;
-    document.getElementById('invFloatFin').value = d.floatFin || 0;
-    document.getElementById('invStockUnites').value = d.stockUnites || 0;
-    document.getElementById('invGainMobileMoney').value = d.gainMobileMoney || 0;
-    document.getElementById('invGainUnites').value = d.gainUnites || 0;
-    document.getElementById('invAutresRevenus').value = d.autresRevenus || 0;
-    document.getElementById('invSalairesManuels').value = d.salairesManuels || 0;
-    document.getElementById('invChargesFixes').value = d.chargesFixes || 0;
-    document.getElementById('invPertesDiverses').value = d.pertesDiverses || 0;
-    paiesEnregistrees = Array.isArray(d.paiesEnregistrees) ? d.paiesEnregistrees : [];
-    afficherListePaiesEnregistrees();
-    sauvegarderEtCalculerInventaire();
-  } catch (e) {}
-}
-
-document.addEventListener('DOMContentLoaded', function(){
-  restaurerDepuisIDBSiVide(function(aRestaure){
-    if(aRestaure){
-      rechargerVariablesDepuisLocalStorage();
-    }
-    peuplerSelectForfaits();
-    rendreGestionForfaits();
-    choisirTypeOp('Dépôt - Transfert Monnaie');
-    chargerFormulairePaie();
-    chargerInventaire();
-
-    if(docCabineRef){
-      docCabineRef.onSnapshot(function(snap){
-        if(!snap.exists){
-          if(!premierSnapshotRecu){
-            premierSnapshotRecu = true;
-            pousserVersCloud(true);
-          }
+  if(docCabineRef && db){
+    majStatutSync("🔄 Connexion...");
+    docCabineRef.onSnapshot(function(snap){
+      if(snap.exists){
+        var d = snap.data() || {};
+        var tsCloud = d.updatedAt || 0;
+        var aDesDonneesLocales = (
+          caisse > 0 || caisseFrais > 0 ||
+          Object.keys(stockMoney).some(function(k){ return Number(stockMoney[k] || 0) > 0; }) ||
+          Object.keys(stockUnites).some(function(k){ return Number(stockUnites[k] || 0) > 0; }) ||
+          employes.some(function(e){ return chargerSac(e.code).length > 0; })
+        );
+        if(!premierSnapshotRecu && aDesDonneesLocales && tsCloud <= derniereMajCloud){
+          premierSnapshotRecu = true;
+          majStatutSync("🟢 Temps réel");
+          pousserVersCloud(true);
           return;
         }
         premierSnapshotRecu = true;
-        appliquerEtatDepuisCloud(snap.data());
-        if(enAttenteSync.length > 0){
-          pousserVersCloud(true);
-        } else {
-          majStatutSync("🟢 Temps réel");
+        if(tsCloud >= derniereMajCloud && !envoiEnCours && (Date.now() - dernierEnvoiLocal > 600)){
+          appliquerEtatDepuisCloud(d);
         }
-      }, function(){
-        majStatutSync("🟡 Mode local");
-      });
+        majStatutSync("🟢 Temps réel");
+      } else {
+        premierSnapshotRecu = true;
+        majStatutSync("🟢 Temps réel");
+        pousserVersCloud(true);
+      }
+    }, function(){
+      premierSnapshotRecu = true;
+      majStatutSync("🔴 Hors-ligne");
+    });
+  }
+});
+</script>
+
+<!-- ==========================================================================
+     SCRIPT PAIE, DOSSIER BULLETINS (PREUVES) & INVENTAIRE MENSUEL - RTK CABINE
+     ========================================================================== -->
+<script>
+(function () {
+  var CLE_INVENTAIRE = 'rtk_inventaire_cabine_v1';
+  var CLE_CONFIG_PAIE = 'rtk_paie_config_v3';
+  var CLE_ARCHIVES_BULLETINS = 'rtk_bulletins_archives_v1';
+  var CODE_PIN_AUTORISE = '9999';
+
+  var paieDebloqueeParCode = false;
+  var bulletinSelectionneId = null;
+  var actionConfirmeeEnCours = null;
+
+  var reglesParDefaut = {
+    baseMensuelle: 100000,
+    joursRef: 30,
+    bonusDefaut: 10000,
+    pctDefaut: 15,
+    pctDepotDefaut: 10,
+    labelDepot: 'Prime dépôts',
+    labelBonus: 'Bonus rigueur',
+    labelRetenues: 'Retenues / Écarts caisse'
+  };
+
+  function lireArchivesBulletins() {
+    try {
+      var raw = localStorage.getItem(CLE_ARCHIVES_BULLETINS);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function ecrireArchivesBulletins(liste) {
+    try {
+      var propre = Array.isArray(liste) ? liste : [];
+      var str = JSON.stringify(propre);
+      _origSetItem(CLE_ARCHIVES_BULLETINS, str);
+      sauverDansIDB(CLE_ARCHIVES_BULLETINS, str);
+      if (typeof pousserVersCloud === 'function') {
+        pousserVersCloud(true);
+      }
+    } catch (e) {}
+  }
+
+  function ouvrirModaleConfirmation(titre, texte, callbackOui, demanderCodePin) {
+    var mod = document.getElementById('modalConfirmOuverture');
+    var elTitre = document.getElementById('titreConfirmOuverture');
+    var elTexte = document.getElementById('texteConfirmOuverture');
+    var zoneCode = document.getElementById('zoneCodeConfirmationOuverture');
+    var inpCode = document.getElementById('inputCodeConfirmationOuverture');
+    var errCode = document.getElementById('errCodeConfirmationOuverture');
+
+    if (!mod || !elTitre || !elTexte) {
+      if (demanderCodePin) {
+        var pinDirect = prompt(titre + '\n' + texte + '\nEntrez le code secret (4 chiffres) :');
+        if (pinDirect === null) return;
+        if (String(pinDirect).trim() !== CODE_PIN_AUTORISE) {
+          alert('Code secret incorrect.');
+          return;
+        }
+      } else {
+        if (!confirm(titre + ' - ' + texte)) return;
+      }
+      if (typeof callbackOui === 'function') callbackOui();
+      return;
     }
 
-    var uActif = getUser();
-    var cActif = getCode();
-    if(uActif && cActif){
-      var emp = trouverEmploye(uActif);
-      if(emp && emp.code === cActif && emp.actif !== false){
-        sessionStorage.setItem('rtk_user', emp.nom);
-        sessionStorage.setItem('rtk_code', emp.code);
-        document.getElementById('login').style.display = 'none';
-        afficher();
+    elTitre.textContent = titre || 'Confirmation';
+    elTexte.textContent = texte || 'Voulez-vous continuer ?';
+    actionConfirmeeEnCours = callbackOui || null;
+
+    if (zoneCode && inpCode && errCode) {
+      if (demanderCodePin) {
+        zoneCode.style.display = 'block';
+        inpCode.value = '';
+        errCode.textContent = '';
+      } else {
+        zoneCode.style.display = 'none';
+        inpCode.value = '';
+        errCode.textContent = '';
       }
     }
-  });
-});
+
+    mod.style.display = 'flex';
+    if (demanderCodePin && inpCode) {
+      setTimeout(function () { inpCode.focus(); }, 60);
+    }
+  }
+
+  window.annulerConfirmationOuverture = function () {
+    var mod = document.getElementById('modalConfirmOuverture');
+    var inpCode = document.getElementById('inputCodeConfirmationOuverture');
+    var errCode = document.getElementById('errCodeConfirmationOuverture');
+    if (mod) mod.style.display = 'none';
+    if (inpCode) inpCode.value = '';
+    if (errCode) errCode.textContent = '';
+    actionConfirmeeEnCours = null;
+  };
+
+  window.validerConfirmationOuverture = function () {
+    var zoneCode = document.getElementById('zoneCodeConfirmationOuverture');
+    var inpCode = document.getElementById('inputCodeConfirmationOuverture');
+    var errCode = document.getElementById('errCodeConfirmationOuverture');
+
+    if (zoneCode && zoneCode.style.display !== 'none') {
+      var codeSaisi = inpCode ? String(inpCode.value || '').trim() : '';
+      if (codeSaisi !== CODE_PIN_AUTORISE) {
+        if (errCode) errCode.textContent = '❌ Code secret incorrect.';
+        if (inpCode) {
+          inpCode.value = '';
+          inpCode.focus();
+        }
+        return;
+      }
+    }
+
+    var cb = actionConfirmeeEnCours;
+    window.annulerConfirmationOuverture();
+    if (typeof cb === 'function') cb();
+  };
+
+  function ouvrirSectionGrillePaie() {
+    var bloc = document.getElementById('contenuGrillePaie');
+    var chev = document.getElementById('paieChevron');
+    if (!bloc || !chev) return;
+    bloc.style.display = 'block';
+    chev.textContent = '▲ Fermer';
+    chargerConfigRegles();
+    calculerPaieRTK();
+    afficherRegistreBulletins();
+  }
+
+  window.toggleGrillePaie = function () {
+    var bloc = document.getElementById('contenuGrillePaie');
+    var chev = document.getElementById('paieChevron');
+    if (!bloc || !chev) return;
+    var estOuvert = bloc.style.display === 'block';
+    if (estOuvert) {
+      bloc.style.display = 'none';
+      chev.textContent = '▼ Ouvrir';
+      return;
+    }
+    if (paieDebloqueeParCode) {
+      ouvrirModaleConfirmation(
+        'Grille Salariale & Calcul Paie',
+        'Voulez-vous ouvrir la section Grille Salariale & Calcul Paie ?',
+        function () { ouvrirSectionGrillePaie(); },
+        false
+      );
+    } else {
+      ouvrirModaleConfirmation(
+        'Accès Sécurisé • Grille Salariale',
+        'Saisissez le code secret à 4 chiffres pour ouvrir la Grille Salariale & Calcul Paie.',
+        function () {
+          paieDebloqueeParCode = true;
+          ouvrirSectionGrillePaie();
+        },
+        true
+      );
+    }
+  };
+
+  window.toggleInventaireCabine = function () {
+    var bloc = document.getElementById('contenuInventaireCabine');
+    var chev = document.getElementById('invChevron');
+    if (!bloc || !chev) return;
+    var estOuvert = bloc.style.display === 'block';
+    if (estOuvert) {
+      bloc.style.display = 'none';
+      chev.textContent = '▼ Ouvrir';
+      return;
+    }
+    ouvrirModaleConfirmation(
+      'Inventaire & Bilan Mensuel Cabine',
+      'Voulez-vous ouvrir la section Inventaire & Bilan Mensuel Cabine ?',
+      function () {
+        bloc.style.display = 'block';
+        chev.textContent = '▲ Fermer';
+        chargerInventaire();
+      },
+      false
+    );
+  };
+
+  window.toggleConfigRegles = function () {
+    var pan = document.getElementById('panneauConfigRegles');
+    if (!pan) return;
+    pan.style.display = (pan.style.display === 'none' || pan.style.display === '') ? 'block' : 'none';
+  };
+
+  function lireConfigRegles() {
+    try {
+      var raw = localStorage.getItem(CLE_CONFIG_PAIE);
+      if (!raw) return Object.assign({}, reglesParDefaut);
+      var parsed = JSON.parse(raw);
+      return {
+        baseMensuelle: Math.max(0, Number(parsed.baseMensuelle) || 0),
+        joursRef: Math.max(1, Math.min(31, Number(parsed.joursRef) || 30)),
+        bonusDefaut: Math.max(0, Number(parsed.bonusDefaut) || 0),
+        pctDefaut: Math.max(0, Math.min(100, Number(parsed.pctDefaut) || 0)),
+        pctDepotDefaut: Math.max(0, Math.min(100, Number(parsed.pctDepotDefaut) || 0)),
+        labelDepot: (parsed.labelDepot || reglesParDefaut.labelDepot).toString().trim() || reglesParDefaut.labelDepot,
+        labelBonus: (parsed.labelBonus || reglesParDefaut.labelBonus).toString().trim() || reglesParDefaut.labelBonus,
+        labelRetenues: (parsed.labelRetenues || reglesParDefaut.labelRetenues).toString().trim() || reglesParDefaut.labelRetenues
+      };
+    } catch (e) {
+      return Object.assign({}, reglesParDefaut);
+    }
+  }
+
+  function chargerConfigRegles() {
+    var cfg = lireConfigRegles();
+    document.getElementById('cfgBaseMensuelle').value = cfg.baseMensuelle;
+    document.getElementById('cfgJoursRef').value = cfg.joursRef;
+    document.getElementById('cfgBonusDefaut').value = cfg.bonusDefaut;
+    document.getElementById('cfgPctDefaut').value = cfg.pctDefaut;
+    document.getElementById('cfgPctDepotDefaut').value = cfg.pctDepotDefaut;
+    document.getElementById('cfgLabelDepot').value = cfg.labelDepot;
+    document.getElementById('cfgLabelBonus').value = cfg.labelBonus;
+    document.getElementById('cfgLabelRetenues').value = cfg.labelRetenues;
+    synchroniserLibellesEtRegles(cfg, false);
+  }
+
+  function synchroniserLibellesEtRegles(cfg, mettreAJourChampsPaie) {
+    var tauxJournalier = Math.round(cfg.baseMensuelle / cfg.joursRef);
+    document.getElementById('txtRegleBase').textContent = fmtFC(cfg.baseMensuelle);
+    document.getElementById('txtRegleJours').textContent = cfg.joursRef;
+    document.getElementById('txtRegleJour').textContent = fmtFC(tauxJournalier);
+    document.getElementById('txtRegleDepot').textContent = cfg.labelDepot.toLowerCase();
+    document.getElementById('txtRegleBonus').textContent = cfg.labelBonus.toLowerCase();
+    document.getElementById('lblJoursRef').textContent = cfg.joursRef;
+
+    document.getElementById('lblInputDepot').textContent = 'Base ' + cfg.labelDepot + ' (FC) :';
+    document.getElementById('lblInputPctDepot').textContent = 'Part ' + cfg.labelDepot + ' (%) :';
+    document.getElementById('lblInputBonus').textContent = cfg.labelBonus + ' (FC) :';
+    document.getElementById('lblInputRetenues').textContent = cfg.labelRetenues + ' (FC) :';
+
+    document.getElementById('resLblDepot').textContent = cfg.labelDepot + ' :';
+    document.getElementById('resLblBonus').textContent = cfg.labelBonus + ' :';
+    document.getElementById('resLblRetenues').textContent = cfg.labelRetenues + ' :';
+
+    if (mettreAJourChampsPaie) {
+      document.getElementById('paieJoursPresents').value = cfg.joursRef;
+      document.getElementById('paiePctCommission').value = cfg.pctDefaut;
+      document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
+      document.getElementById('paieBonus').value = cfg.bonusDefaut;
+    }
+  }
+
+  window.appliquerConfigRegles = function () {
+    var cfg = {
+      baseMensuelle: Math.max(0, Number(document.getElementById('cfgBaseMensuelle').value) || 0),
+      joursRef: Math.max(1, Math.min(31, Number(document.getElementById('cfgJoursRef').value) || 30)),
+      bonusDefaut: Math.max(0, Number(document.getElementById('cfgBonusDefaut').value) || 0),
+      pctDefaut: Math.max(0, Math.min(100, Number(document.getElementById('cfgPctDefaut').value) || 0)),
+      pctDepotDefaut: Math.max(0, Math.min(100, Number(document.getElementById('cfgPctDepotDefaut').value) || 0)),
+      labelDepot: (document.getElementById('cfgLabelDepot').value || '').trim() || reglesParDefaut.labelDepot,
+      labelBonus: (document.getElementById('cfgLabelBonus').value || '').trim() || reglesParDefaut.labelBonus,
+      labelRetenues: (document.getElementById('cfgLabelRetenues').value || '').trim() || reglesParDefaut.labelRetenues
+    };
+    localStorage.setItem(CLE_CONFIG_PAIE, JSON.stringify(cfg));
+    synchroniserLibellesEtRegles(cfg, true);
+    calculerPaieRTK();
+  };
+
+  window.restaurerReglesUsine = function () {
+    localStorage.setItem(CLE_CONFIG_PAIE, JSON.stringify(reglesParDefaut));
+    chargerConfigRegles();
+    synchroniserLibellesEtRegles(reglesParDefaut, true);
+    calculerPaieRTK();
+    setMsgPaie('Règles et libellés par défaut restaurés.', false);
+  };
+
+  function fmtFC(n) {
+    var arrondi = Math.round(Number(n) || 0);
+    return arrondi.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FC';
+  }
+
+  function setMsgPaie(texte, estErreur) {
+    var el = document.getElementById('msgActionPaie');
+    if (!el) return;
+    el.style.color = estErreur ? '#dc2626' : '#0f766e';
+    el.textContent = texte;
+  }
+
+  function setMsgInv(texte, estErreur) {
+    var el = document.getElementById('msgActionInventaire');
+    if (!el) return;
+    el.style.color = estErreur ? '#dc2626' : '#0f766e';
+    el.textContent = texte;
+  }
+
+  function copierTextePressePapier(texte, onSuccess, onError) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texte).then(onSuccess).catch(function () {
+        copieFallback(texte, onSuccess, onError);
+      });
+    } else {
+      copieFallback(texte, onSuccess, onError);
+    }
+  }
+
+  function copieFallback(texte, onSuccess, onError) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = texte;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) onSuccess();
+      else onError();
+    } catch (e) {
+      onError();
+    }
+  }
+
+  function getDonneesPaieCalculees() {
+    var cfg = lireConfigRegles();
+    var nom = (document.getElementById('paieNom').value || '').trim() || 'Employé non nommé';
+    var periode = (document.getElementById('paiePeriode').value || '').trim();
+    var joursPresents = Math.max(0, Math.min(cfg.joursRef, Number(document.getElementById('paieJoursPresents').value) || 0));
+    var absences = Math.max(0, Number(document.getElementById('paieAbsences').value) || 0);
+    var dimanches = Math.max(0, Number(document.getElementById('paieDimanches').value) || 0);
+    var tauxDimanche = Math.max(0, Number(document.getElementById('paieTauxDimanche').value) || 0);
+    var commissionsTotal = Math.max(0, Number(document.getElementById('paieCommissionsTotal').value) || 0);
+    var pctCommission = Math.max(0, Math.min(100, Number(document.getElementById('paiePctCommission').value) || 0));
+    var depotTotal = Math.max(0, Number(document.getElementById('paieDepotTotal').value) || 0);
+    var pctDepot = Math.max(0, Math.min(100, Number(document.getElementById('paiePctDepot').value) || 0));
+    var bonusSaisi = Math.max(0, Number(document.getElementById('paieBonus').value) || 0);
+    var retenues = Math.max(0, Number(document.getElementById('paieRetenues').value) || 0);
+
+    var joursEffectifs = Math.max(0, joursPresents - absences);
+    var baseAcquise = Math.round((cfg.baseMensuelle / cfg.joursRef) * joursEffectifs);
+    var primeDimanche = Math.round(dimanches * tauxDimanche);
+    var partCommission = Math.round(commissionsTotal * (pctCommission / 100));
+    var primeDepot = Math.round(depotTotal * (pctDepot / 100));
+    var bonusRigueur = absences > 0 ? 0 : bonusSaisi;
+    var retenuesArrondies = Math.round(retenues);
+    var netAPayer = baseAcquise + primeDimanche + partCommission + primeDepot + bonusRigueur - retenuesArrondies;
+
+    return {
+      cfg: cfg,
+      nom: nom,
+      periode: periode,
+      joursPresents: joursPresents,
+      absences: absences,
+      dimanches: dimanches,
+      tauxDimanche: tauxDimanche,
+      commissionsTotal: commissionsTotal,
+      pctCommission: pctCommission,
+      depotTotal: depotTotal,
+      pctDepot: pctDepot,
+      bonusRigueur: bonusRigueur,
+      retenues: retenuesArrondies,
+      baseAcquise: baseAcquise,
+      primeDimanche: primeDimanche,
+      partCommission: partCommission,
+      primeDepot: primeDepot,
+      netAPayer: netAPayer
+    };
+  }
+
+  window.calculerPaieRTK = function () {
+    var d = getDonneesPaieCalculees();
+    document.getElementById('resBase').textContent = fmtFC(d.baseAcquise);
+    document.getElementById('resDimanche').textContent = fmtFC(d.primeDimanche);
+    document.getElementById('resCommission').textContent = fmtFC(d.partCommission);
+    document.getElementById('resDepot').textContent = fmtFC(d.primeDepot);
+    document.getElementById('resBonus').textContent = fmtFC(d.bonusRigueur);
+    document.getElementById('resRetenues').textContent = '- ' + fmtFC(d.retenues);
+
+    var elNet = document.getElementById('resNet');
+    elNet.textContent = fmtFC(d.netAPayer);
+    elNet.style.color = d.netAPayer < 0 ? '#dc2626' : '#1e3a8a';
+    return d;
+  };
+
+  window.reinitialiserCalculPaie = function () {
+    var cfg = lireConfigRegles();
+    document.getElementById('paieNom').value = '';
+    document.getElementById('paiePeriode').value = '';
+    document.getElementById('paieJoursPresents').value = cfg.joursRef;
+    document.getElementById('paieAbsences').value = 0;
+    document.getElementById('paieDimanches').value = 0;
+    document.getElementById('paieTauxDimanche').value = 4000;
+    document.getElementById('paieCommissionsTotal').value = 0;
+    document.getElementById('paiePctCommission').value = cfg.pctDefaut;
+    document.getElementById('paieDepotTotal').value = 0;
+    document.getElementById('paiePctDepot').value = cfg.pctDepotDefaut;
+    document.getElementById('paieBonus').value = cfg.bonusDefaut;
+    document.getElementById('paieRetenues').value = 0;
+    calculerPaieRTK();
+    setMsgPaie('Formulaire de paie réinitialisé.', false);
+  };
+
+  function genererReferencePreuve() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, '0');
+    var d = String(now.getDate()).padStart(2, '0');
+    var h = String(now.getHours()).padStart(2, '0');
+    var min = String(now.getMinutes()).padStart(2, '0');
+    var rand = Math.floor(100 + Math.random() * 900);
+    return 'RTK-PAIE-' + y + m + d + '-' + h + min + '-' + rand;
+  }
+
+  function construireObjetBulletinArchive(d, modeOrigine) {
+    var now = new Date();
+    var moisAuto = d.periode || (document.getElementById('invMois').value || '').trim() || now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    return {
+      id: 'bul_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      reference: genererReferencePreuve(),
+      dateArchivage: now.toLocaleDateString('fr-FR') + ' ' + now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      modeOrigine: modeOrigine || 'PREUVE',
+      nom: d.nom,
+      periode: moisAuto,
+      joursPresents: d.joursPresents,
+      joursRef: d.cfg.joursRef,
+      absences: d.absences,
+      dimanches: d.dimanches,
+      tauxDimanche: d.tauxDimanche,
+      commissionsTotal: d.commissionsTotal,
+      pctCommission: d.pctCommission,
+      depotTotal: d.depotTotal,
+      pctDepot: d.pctDepot,
+      labelDepot: d.cfg.labelDepot,
+      labelBonus: d.cfg.labelBonus,
+      labelRetenues: d.cfg.labelRetenues,
+      baseAcquise: d.baseAcquise,
+      primeDimanche: d.primeDimanche,
+      partCommission: d.partCommission,
+      primeDepot: d.primeDepot,
+      bonusRigueur: d.bonusRigueur,
+      retenues: d.retenues,
+      netAPayer: d.netAPayer
+    };
+  }
+
+  function enregistrerBulletinPreuveInterne(d, modeOrigine) {
+    var archives = lireArchivesBulletins();
+    var bulletin = construireObjetBulletinArchive(d, modeOrigine);
+    archives.unshift(bulletin);
+    ecrireArchivesBulletins(archives);
+    bulletinSelectionneId = bulletin.id;
+    afficherRegistreBulletins();
+    return bulletin;
+  }
+
+  window.archiverBulletinActuelSeul = function () {
+    var d = calculerPaieRTK();
+    if (!d.nom || d.nom === 'Employé non nommé') {
+      setMsgPaie('Veuillez saisir le nom de l\'employé avant d\'enregistrer le bulletin.', true);
+      return;
+    }
+    var b = enregistrerBulletinPreuveInterne(d, 'PREUVE_DIRECTE');
+    setMsgPaie('Bulletin enregistré dans le dossier (' + b.reference + ') pour ' + b.nom + '.', false);
+  };
+
+  window.exporterPreuvesBulletinsJSON = function () {
+    var archives = lireArchivesBulletins();
+    if (!archives.length) {
+      setMsgPaie('Aucun bulletin enregistré à exporter.', true);
+      return;
+    }
+    var payload = {
+      application: 'Cabine RTK • Fungurume',
+      typeExport: 'PREUVES_BULLETINS_PAIE',
+      dateExport: new Date().toISOString(),
+      nombreBulletins: archives.length,
+      bulletins: archives
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'Preuves_Bulletins_RTK_' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMsgPaie('Export JSON effectué (' + archives.length + ' bulletin(s) sauvegardé(s)).', false);
+  };
+
+  window.declencherImportPreuvesJson = function () {
+    var inp = document.getElementById('inputImportPreuvesJson');
+    if (inp) inp.click();
+  };
+
+  window.traiterFichierImportPreuvesJson = function (event) {
+    var fichier = event && event.target && event.target.files && event.target.files[0];
+    if (!fichier) return;
+    var lecteur = new FileReader();
+    lecteur.onload = function (e) {
+      try {
+        var parsed = JSON.parse(e.target.result);
+        var listeImportee = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.bulletins) ? parsed.bulletins : null);
+        if (!listeImportee) {
+          setMsgPaie('Fichier JSON non reconnu pour les preuves de bulletins.', true);
+          return;
+        }
+        var actuelles = lireArchivesBulletins();
+        var idsExistants = {};
+        actuelles.forEach(function (item) {
+          if (item && item.id) idsExistants[item.id] = true;
+        });
+        var ajouts = 0;
+        listeImportee.forEach(function (b) {
+          if (!b || typeof b !== 'object') return;
+          if (!b.id || idsExistants[b.id]) {
+            b.id = 'bul_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+          }
+          if (!b.reference) b.reference = genererReferencePreuve();
+          if (!b.dateArchivage) b.dateArchivage = new Date().toLocaleDateString('fr-FR');
+          actuelles.unshift(b);
+          ajouts++;
+        });
+        ecrireArchivesBulletins(actuelles);
+        afficherRegistreBulletins();
+        setMsgPaie('Import JSON terminé : ' + ajouts + ' bulletin(s) ajouté(s) au dossier.', false);
+      } catch (err) {
+        setMsgPaie('Erreur lors de la lecture du fichier JSON.', true);
+      } finally {
+        event.target.value = '';
+      }
+    };
+    lecteur.readAsText(fichier);
+  };
+
+  function construireHtmlBulletinOfficiel(b) {
+    var lblDep = b.labelDepot || 'Prime dépôts';
+    var lblBon = b.labelBonus || 'Bonus rigueur';
+    var lblRet = b.labelRetenues || 'Retenues / Écarts caisse';
+    var refTxt = b.reference ? (' • Réf: ' + b.reference) : '';
+    var dateTxt = b.dateArchivage ? (' • Émis le: ' + b.dateArchivage) : '';
+    var periodeTxt = b.periode ? (' • Période: ' + b.periode) : '';
+
+    return '' +
+      '<div class="rtk-payslip-sheet">' +
+        '<div class="rtk-payslip-header">' +
+          '<div class="rtk-payslip-title">BULLETIN DE PAIE — CABINE RTK</div>' +
+          '<div class="rtk-payslip-meta">' +
+            'Employé : <strong>' + b.nom + '</strong>' + periodeTxt + '<br>' +
+            'Présence : ' + b.joursPresents + '/' + b.joursRef + ' j • Absences : ' + b.absences + ' • Dimanches : ' + b.dimanches + refTxt + dateTxt +
+          '</div>' +
+        '</div>' +
+        '<div class="rtk-payslip-row"><span>Salaire de base acquis</span><strong>' + fmtFC(b.baseAcquise) + '</strong></div>' +
+        '<div class="rtk-payslip-row"><span>Prime dimanche (' + b.dimanches + ' × ' + fmtFC(b.tauxDimanche) + ')</span><strong>' + fmtFC(b.primeDimanche) + '</strong></div>' +
+        '<div class="rtk-payslip-row"><span>Part commissions (' + b.pctCommission + '% sur ' + fmtFC(b.commissionsTotal) + ')</span><strong>' + fmtFC(b.partCommission) + '</strong></div>' +
+        '<div class="rtk-payslip-row"><span>' + lblDep + ' (' + b.pctDepot + '% sur ' + fmtFC(b.depotTotal) + ')</span><strong>' + fmtFC(b.primeDepot) + '</strong></div>' +
+        '<div class="rtk-payslip-row"><span>' + lblBon + '</span><strong>' + fmtFC(b.bonusRigueur) + '</strong></div>' +
+        '<div class="rtk-payslip-row retenue"><span>' + lblRet + '</span><strong>- ' + fmtFC(b.retenues) + '</strong></div>' +
+        '<div class="rtk-payslip-net"><span>NET À PAYER</span><span>' + fmtFC(b.netAPayer) + '</span></div>' +
+        '<div class="rtk-payslip-sigs">' +
+          '<div class="rtk-payslip-sig-line">Signature Employé</div>' +
+          '<div class="rtk-payslip-sig-line">Signature Direction / Patron</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function formaterTexteBulletin(b) {
+    var lblDep = b.labelDepot || 'Prime dépôts';
+    var lblBon = b.labelBonus || 'Bonus rigueur';
+    var lblRet = b.labelRetenues || 'Retenues / Écarts caisse';
+    var lignes = [
+      'BULLETIN DE PAIE - CABINE RTK',
+      b.reference ? ('Réf. preuve : ' + b.reference) : null,
+      'Employé : ' + b.nom,
+      b.periode ? ('Période : ' + b.periode) : null,
+      b.dateArchivage ? ('Date preuve : ' + b.dateArchivage) : null,
+      'Présence : ' + b.joursPresents + '/' + b.joursRef + ' j | Absences : ' + b.absences + ' | Dimanches : ' + b.dimanches,
+      '------------------------------',
+      'Salaire de base acquis : ' + fmtFC(b.baseAcquise),
+      'Prime dimanche : ' + fmtFC(b.primeDimanche),
+      'Part commissions (' + b.pctCommission + '%) : ' + fmtFC(b.partCommission),
+      lblDep + ' (' + b.pctDepot + '%) : ' + fmtFC(b.primeDepot),
+      lblBon + ' : ' + fmtFC(b.bonusRigueur),
+      lblRet + ' : - ' + fmtFC(b.retenues),
+      '------------------------------',
+      'NET À PAYER : ' + fmtFC(b.netAPayer)
+    ].filter(Boolean);
+    return lignes.join('\n');
+  }
+
+  function afficherRegistreBulletins() {
+    var cont = document.getElementById('listeBulletinsArchives');
+    var badge = document.getElementById('nbBulletinsArchives');
+    var nbFiltresEl = document.getElementById('dossierNbFiltres');
+    var totNetEl = document.getElementById('dossierTotalNet');
+    var rechercheInp = document.getElementById('filtreRechercheBulletin');
+    if (!cont || !badge) return;
+
+    var archives = lireArchivesBulletins();
+    badge.textContent = archives.length;
+
+    var terme = rechercheInp ? String(rechercheInp.value || '').trim().toLowerCase() : '';
+    var archivesFiltrees = terme
+      ? archives.filter(function (b) {
+          var hay = ((b.nom || '') + ' ' + (b.periode || '') + ' ' + (b.reference || '') + ' ' + (b.dateArchivage || '')).toLowerCase();
+          return hay.indexOf(terme) !== -1;
+        })
+      : archives;
+
+    var sommeNet = 0;
+    archivesFiltrees.forEach(function (b) {
+      sommeNet += Number(b.netAPayer) || 0;
+    });
+    if (nbFiltresEl) nbFiltresEl.textContent = archivesFiltrees.length;
+    if (totNetEl) totNetEl.textContent = fmtFC(sommeNet);
+
+    if (!archivesFiltrees.length) {
+      cont.innerHTML = '<div style="color:#475569;font-size:11.5px;padding:6px 2px;">' +
+        (archives.length ? 'Aucun bulletin ne correspond à votre recherche.' : 'Aucun bulletin enregistré pour le moment. Cliquez sur « Enregistrer Bulletin (Preuve) » pour classer une preuve.') +
+        '</div>';
+      document.getElementById('detailBulletinSelectionne').innerHTML = '';
+      return;
+    }
+
+    cont.innerHTML = archivesFiltrees.map(function (b) {
+      var estSel = b.id === bulletinSelectionneId;
+      return '' +
+        '<div class="bulletin-folder-card" style="' + (estSel ? 'border-color:#1d4ed8;background:#f0f9ff;' : '') + '">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-weight:bold;color:#0f172a;font-size:12.5px;">' + b.nom + ' <span style="font-weight:normal;color:#475569;">(' + (b.periode || b.dateArchivage) + ')</span></div>' +
+            '<div style="font-size:11px;color:#334155;">Net : <strong style="color:#047857;">' + fmtFC(b.netAPayer) + '</strong> • ' + (b.reference || '') + '</div>' +
+            '<div style="font-size:10.5px;color:#64748b;">Enregistré le ' + b.dateArchivage + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+            '<button type="button" onclick="voirBulletinArchive(\'' + b.id + '\')" style="width:auto;padding:5px 7px;font-size:11px;border-radius:5px;background:#1d4ed8;color:#fff;">👁️ Voir</button>' +
+            '<button type="button" onclick="imprimerBulletinArchive(\'' + b.id + '\')" style="width:auto;padding:5px 7px;font-size:11px;border-radius:5px;background:#334155;color:#fff;">🖨️</button>' +
+            '<button type="button" onclick="supprimerBulletinArchive(\'' + b.id + '\')" style="width:auto;padding:5px 7px;font-size:11px;border-radius:5px;background:#fee2e2;color:#991b1b;">🗑️</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    if (bulletinSelectionneId) {
+      var actif = archives.find(function (x) { return x.id === bulletinSelectionneId; });
+      if (actif) rendreApercuBulletinSelectionne(actif);
+    }
+  }
+
+  function rendreApercuBulletinSelectionne(b) {
+    var pan = document.getElementById('detailBulletinSelectionne');
+    if (!pan) return;
+    pan.innerHTML = '' +
+      '<div class="bulletin-detail-panel">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;">' +
+          '<strong style="color:#1e3a8a;">📄 Preuve : ' + (b.reference || b.id) + '</strong>' +
+          '<button type="button" onclick="fermerApercuBulletin()" style="width:auto;padding:3px 8px;font-size:11px;border-radius:4px;background:#e2e8f0;color:#0f172a;">Fermer</button>' +
+        '</div>' +
+        construireHtmlBulletinOfficiel(b) +
+        '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+          '<button type="button" onclick="copierBulletinArchive(\'' + b.id + '\')" style="flex:1;padding:6px 8px;font-size:11.5px;border-radius:5px;background:#047857;color:#fff;">📋 Copier texte</button>' +
+          '<button type="button" onclick="imprimerBulletinArchive(\'' + b.id + '\')" style="flex:1;padding:6px 8px;font-size:11.5px;border-radius:5px;background:#1e3a8a;color:#fff;">🖨️ Imprimer preuve</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  window.fermerApercuBulletin = function () {
+    bulletinSelectionneId = null;
+    var pan = document.getElementById('detailBulletinSelectionne');
+    if (pan) pan.innerHTML = '';
+    afficherRegistreBulletins();
+  };
+
+  window.voirBulletinArchive = function (id) {
+    var b = lireArchivesBulletins().find(function (x) { return x.id === id; });
+    if (!b) return;
+    bulletinSelectionneId = id;
+    afficherRegistreBulletins();
+    rendreApercuBulletinSelectionne(b);
+  };
+
+  window.copierBulletinArchive = function (id) {
+    var b = lireArchivesBulletins().find(function (x) { return x.id === id; });
+    if (!b) return;
+    copierTextePressePapier(
+      formaterTexteBulletin(b),
+      function () { setMsgPaie('Preuve de bulletin copiée (' + b.nom + ').', false); },
+      function () { setMsgPaie('Copie impossible sur cet appareil.', true); }
+    );
+  };
+
+  function lancerImpressionHtml(htmlContenu) {
+    var fenetre = window.open('', '_blank', 'width=620,height=780');
+    if (fenetre) {
+      fenetre.document.write(
+        '<html><head><title>Impression Cabine RTK</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;background:#fff}h2{margin-top:0}</style>' +
+        '</head><body>' + htmlContenu + '</body></html>'
+      );
+      fenetre.document.close();
+      fenetre.focus();
+      setTimeout(function () { fenetre.print(); }, 250);
+    } else {
+      window.print();
+    }
+  }
+
+  window.imprimerBulletinArchive = function (id) {
+    var b = lireArchivesBulletins().find(function (x) { return x.id === id; });
+    if (!b) return;
+    lancerImpressionHtml(construireHtmlBulletinOfficiel(b));
+  };
+
+  window.supprimerBulletinArchive = function (id) {
+    var archives = lireArchivesBulletins();
+    var cible = archives.find(function (x) { return x.id === id; });
+    if (!cible) return;
+    ouvrirModaleConfirmation(
+      'Supprimer cette preuve ?',
+      'Supprimer définitivement le bulletin ' + (cible.reference || '') + ' de ' + cible.nom + ' ?',
+      function () {
+        var filtr = lireArchivesBulletins().filter(function (x) { return x.id !== id; });
+        ecrireArchivesBulletins(filtr);
+        if (bulletinSelectionneId === id) {
+          bulletinSelectionneId = null;
+          document.getElementById('detailBulletinSelectionne').innerHTML = '';
+        }
+        afficherRegistreBulletins();
+        setMsgPaie('Bulletin supprimé du dossier.', false);
+      },
+      true
+    );
+  };
+
+  window.copierResumePaie = function () {
+    var d = calculerPaieRTK();
+    var bulletinTemp = construireObjetBulletinArchive(d, 'RESUME');
+    copierTextePressePapier(
+      formaterTexteBulletin(bulletinTemp),
+      function () { setMsgPaie('Résumé de paie copié dans le presse-papiers.', false); },
+      function () { setMsgPaie('Copie impossible sur cet appareil.', true); }
+    );
+  };
+
+  window.imprimerBulletinPaie = function () {
+    var d = calculerPaieRTK();
+    var archive = enregistrerBulletinPreuveInterne(d, 'IMPRESSION');
+    setMsgPaie('Bulletin archivé (' + archive.reference + ') et envoyé à l\'impression.', false);
+    lancerImpressionHtml(construireHtmlBulletinOfficiel(archive));
+  };
+
+  function etatInventaireParDefaut() {
+    return {
+      mois: '',
+      capitalDebut: 0,
+      cashFin: 0,
+      floatFin: 0,
+      stockUnites: 0,
+      gainMobileMoney: 0,
+      gainUnites: 0,
+      autresRevenus: 0,
+      salairesManuels: 0,
+      chargesFixes: 0,
+      pertesDiverses: 0,
+      paiesEmployes: []
+    };
+  }
+
+  function lireEtatInventaire() {
+    try {
+      var raw = localStorage.getItem(CLE_INVENTAIRE);
+      if (!raw) return etatInventaireParDefaut();
+      var parsed = JSON.parse(raw);
+      return Object.assign(etatInventaireParDefaut(), parsed, {
+        paiesEmployes: Array.isArray(parsed.paiesEmployes) ? parsed.paiesEmployes : []
+      });
+    } catch (e) {
+      return etatInventaireParDefaut();
+    }
+  }
+
+  function ecrireEtatInventaire(etat) {
+    try {
+      var str = JSON.stringify(etat);
+      _origSetItem(CLE_INVENTAIRE, str);
+      sauverDansIDB(CLE_INVENTAIRE, str);
+      if (typeof pousserVersCloud === 'function') {
+        pousserVersCloud(true);
+      }
+    } catch (e) {}
+  }
+
+  function chargerInventaire() {
+    var etat = lireEtatInventaire();
+    document.getElementById('invMois').value = etat.mois || '';
+    document.getElementById('invCapitalDebut').value = etat.capitalDebut || 0;
+    document.getElementById('invCashFin').value = etat.cashFin || 0;
+    document.getElementById('invFloatFin').value = etat.floatFin || 0;
+    document.getElementById('invStockUnites').value = etat.stockUnites || 0;
+    document.getElementById('invGainMobileMoney').value = etat.gainMobileMoney || 0;
+    document.getElementById('invGainUnites').value = etat.gainUnites || 0;
+    document.getElementById('invAutresRevenus').value = etat.autresRevenus || 0;
+    document.getElementById('invSalairesManuels').value = etat.salairesManuels || 0;
+    document.getElementById('invChargesFixes').value = etat.chargesFixes || 0;
+    document.getElementById('invPertesDiverses').value = etat.pertesDiverses || 0;
+    afficherListePaies(etat.paiesEmployes);
+    calculerBilanInventaire(etat);
+  }
+
+  function lireChampsInventaire() {
+    var etatActuel = lireEtatInventaire();
+    return {
+      mois: (document.getElementById('invMois').value || '').trim(),
+      capitalDebut: Number(document.getElementById('invCapitalDebut').value) || 0,
+      cashFin: Number(document.getElementById('invCashFin').value) || 0,
+      floatFin: Number(document.getElementById('invFloatFin').value) || 0,
+      stockUnites: Number(document.getElementById('invStockUnites').value) || 0,
+      gainMobileMoney: Number(document.getElementById('invGainMobileMoney').value) || 0,
+      gainUnites: Number(document.getElementById('invGainUnites').value) || 0,
+      autresRevenus: Number(document.getElementById('invAutresRevenus').value) || 0,
+      salairesManuels: Number(document.getElementById('invSalairesManuels').value) || 0,
+      chargesFixes: Number(document.getElementById('invChargesFixes').value) || 0,
+      pertesDiverses: Number(document.getElementById('invPertesDiverses').value) || 0,
+      paiesEmployes: etatActuel.paiesEmployes
+    };
+  }
+
+  window.sauvegarderEtCalculerInventaire = function () {
+    var etat = lireChampsInventaire();
+    ecrireEtatInventaire(etat);
+    calculerBilanInventaire(etat);
+  };
+
+  window.ajouterPaieAInventaire = function () {
+    var d = calculerPaieRTK();
+    if (!d.nom || d.nom === 'Employé non nommé') {
+      setMsgPaie('Veuillez saisir le nom de l\'employé avant d\'enregistrer.', true);
+      return;
+    }
+
+    var etat = lireEtatInventaire();
+    var archive = enregistrerBulletinPreuveInterne(d, 'INVENTAIRE_MOIS');
+
+    etat.paiesEmployes.push({
+      id: Date.now() + '_' + Math.floor(Math.random() * 1000),
+      referenceBulletin: archive.reference,
+      nom: d.nom,
+      joursPresents: d.joursPresents,
+      absences: d.absences,
+      netAPayer: d.netAPayer
+    });
+
+    if (d.periode && !etat.mois) {
+      etat.mois = d.periode;
+      document.getElementById('invMois').value = d.periode;
+    }
+
+    ecrireEtatInventaire(etat);
+    afficherListePaies(etat.paiesEmployes);
+    calculerBilanInventaire(etat);
+    setMsgPaie('Paie de ' + d.nom + ' (' + fmtFC(d.netAPayer) + ') enregistrée dans l\'inventaire et archivée (' + archive.reference + ').', false);
+    setMsgInv('Paie ajoutée pour ' + d.nom + ' (' + archive.reference + ').', false);
+  };
+
+  window.supprimerPaieEmploye = function (id) {
+    var etat = lireEtatInventaire();
+    etat.paiesEmployes = etat.paiesEmployes.filter(function (p) { return String(p.id) !== String(id); });
+    ecrireEtatInventaire(etat);
+    afficherListePaies(etat.paiesEmployes);
+    calculerBilanInventaire(etat);
+    setMsgInv('Ligne de paie supprimée.', false);
+  };
+
+  function afficherListePaies(liste) {
+    var cont = document.getElementById('listePaiesEnregistrees');
+    if (!cont) return;
+    if (!liste || liste.length === 0) {
+      cont.innerHTML = '<em style="color: #64748b;">Aucun employé enregistré. Calculez une paie ci-dessus et cliquez sur « Enregistrer cette paie », ou saisissez le total manuel ci-dessous.</em>';
+      return;
+    }
+    cont.innerHTML = liste.map(function (p) {
+      return '' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;background:#ffffff;border:1px solid #fecaca;border-radius:5px;padding:6px 8px;margin-bottom:5px;">' +
+          '<div>' +
+            '<strong>' + p.nom + '</strong> ' +
+            '<span style="color:#64748b;font-size:11px;">(' + p.joursPresents + 'j présents, ' + p.absences + ' abs.' + (p.referenceBulletin ? ' • ' + p.referenceBulletin : '') + ')</span>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<strong style="color:#991b1b;">' + fmtFC(p.netAPayer) + '</strong>' +
+            '<button type="button" onclick="supprimerPaieEmploye(\'' + p.id + '\')" ' +
+              'style="background:#fee2e2;color:#991b1b;border:none;border-radius:4px;padding:3px 7px;font-size:11px;font-weight:bold;cursor:pointer;">✕</button>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function calculerBilanInventaire(etat) {
+    var totalAvoirs = etat.cashFin + etat.floatFin + etat.stockUnites;
+    var variationCapital = totalAvoirs - etat.capitalDebut;
+    var totalGainsBruts = etat.gainMobileMoney + etat.gainUnites + etat.autresRevenus;
+
+    var sommePaiesEmployes = 0;
+    for (var i = 0; i < etat.paiesEmployes.length; i++) {
+      sommePaiesEmployes += Number(etat.paiesEmployes[i].netAPayer) || 0;
+    }
+    var totalSalaires = sommePaiesEmployes + etat.salairesManuels;
+    var totalChargesAutre = etat.chargesFixes + etat.pertesDiverses;
+    var totalDepenses = totalSalaires + totalChargesAutre;
+    var beneficeNet = totalGainsBruts - totalDepenses;
+
+    document.getElementById('resInvTotalAvoirs').textContent = fmtFC(totalAvoirs);
+    var elVarCap = document.getElementById('resInvVariationCapital');
+    elVarCap.textContent = (variationCapital >= 0 ? '+ ' : '- ') + fmtFC(Math.abs(variationCapital));
+    elVarCap.style.color = variationCapital >= 0 ? '#14532d' : '#b91c1c';
+
+    document.getElementById('resInvTotalGains').textContent = fmtFC(totalGainsBruts);
+    document.getElementById('resInvNbEmployes').textContent = etat.paiesEmployes.length;
+    document.getElementById('resInvTotalSalaires').textContent = fmtFC(totalSalaires);
+    document.getElementById('resInvTotalDepenses').textContent = fmtFC(totalDepenses);
+
+    document.getElementById('bilanGainsBruts').textContent = fmtFC(totalGainsBruts);
+    document.getElementById('bilanTotalSalaires').textContent = '- ' + fmtFC(totalSalaires);
+    document.getElementById('bilanTotalCharges').textContent = '- ' + fmtFC(totalChargesAutre);
+
+    var elNet = document.getElementById('bilanBeneficeNet');
+    var carte = document.getElementById('carteResultatNetCabine');
+    var statut = document.getElementById('bilanStatutTexte');
+
+    if (beneficeNet >= 0) {
+      elNet.textContent = '+ ' + fmtFC(beneficeNet);
+      elNet.style.color = '#047857';
+      carte.style.background = '#ecfdf5';
+      carte.style.borderColor = '#059669';
+      carte.style.color = '#064e3b';
+      statut.textContent = '✅ Cabine rentable ce mois-ci.';
+    } else {
+      elNet.textContent = '- ' + fmtFC(Math.abs(beneficeNet));
+      elNet.style.color = '#dc2626';
+      carte.style.background = '#fef2f2';
+      carte.style.borderColor = '#dc2626';
+      carte.style.color = '#7f1d1d';
+      statut.textContent = '⚠️ Déficit ce mois-ci : les charges/salaires dépassent les gains bruts.';
+    }
+
+    return {
+      totalAvoirs: totalAvoirs,
+      variationCapital: variationCapital,
+      totalGainsBruts: totalGainsBruts,
+      totalSalaires: totalSalaires,
+      totalChargesAutre: totalChargesAutre,
+      totalDepenses: totalDepenses,
+      beneficeNet: beneficeNet
+    };
+  }
+
+  function formaterTexteBilan() {
+    var etat = lireChampsInventaire();
+    var b = calculerBilanInventaire(etat);
+    var lignes = [
+      'BILAN MENSUEL CABINE RTK' + (etat.mois ? ' - ' + etat.mois : ''),
+      '==============================',
+      'Capital début mois : ' + fmtFC(etat.capitalDebut),
+      'Total avoirs fin mois : ' + fmtFC(b.totalAvoirs),
+      'Variation capital : ' + (b.variationCapital >= 0 ? '+ ' : '- ') + fmtFC(Math.abs(b.variationCapital)),
+      '------------------------------',
+      'Gains bruts : ' + fmtFC(b.totalGainsBruts),
+      'Masse salariale (' + etat.paiesEmployes.length + ' emp. + manuel) : - ' + fmtFC(b.totalSalaires),
+      'Charges fixes & pertes : - ' + fmtFC(b.totalChargesAutre),
+      'Total dépenses : - ' + fmtFC(b.totalDepenses),
+      '==============================',
+      'BÉNÉFICE NET : ' + (b.beneficeNet >= 0 ? '+ ' : '- ') + fmtFC(Math.abs(b.beneficeNet))
+    ];
+    return lignes.join('\n');
+  }
+
+  window.copierBilanMensuel = function () {
+    copierTextePressePapier(
+      formaterTexteBilan(),
+      function () { setMsgInv('Bilan mensuel copié dans le presse-papiers.', false); },
+      function () { setMsgInv('Copie impossible sur cet appareil.', true); }
+    );
+  };
+
+  window.imprimerBilanMensuel = function () {
+    var etat = lireChampsInventaire();
+    var b = calculerBilanInventaire(etat);
+    var html = '' +
+      '<h2>Bilan Mensuel Cabine RTK' + (etat.mois ? ' — ' + etat.mois : '') + '</h2>' +
+      '<p><strong>Capital début :</strong> ' + fmtFC(etat.capitalDebut) + ' | <strong>Avoirs fin :</strong> ' + fmtFC(b.totalAvoirs) + '</p>' +
+      '<p><strong>Gains bruts :</strong> ' + fmtFC(b.totalGainsBruts) + '</p>' +
+      '<p><strong>Salaires employés :</strong> - ' + fmtFC(b.totalSalaires) + '</p>' +
+      '<p><strong>Charges &amp; pertes :</strong> - ' + fmtFC(b.totalChargesAutre) + '</p>' +
+      '<hr><p style="font-size:18px;"><strong>Bénéfice net : ' + (b.beneficeNet >= 0 ? '+ ' : '- ') + fmtFC(Math.abs(b.beneficeNet)) + '</strong></p>';
+    lancerImpressionHtml(html);
+  };
+
+  window.reinitialiserInventaireMois = function () {
+    ouvrirModaleConfirmation(
+      'Nouveau Mois d\'Inventaire',
+      'Démarrer un nouveau mois d\'inventaire ? Les preuves archivées dans le dossier bulletins sont conservées.',
+      function () {
+        var neuf = etatInventaireParDefaut();
+        ecrireEtatInventaire(neuf);
+        chargerInventaire();
+        setMsgInv('Nouvel inventaire mensuel initialisé.', false);
+      },
+      true
+    );
+  };
+
+  chargerConfigRegles();
+  calculerPaieRTK();
+  chargerInventaire();
+  afficherRegistreBulletins();
+})();
 </script>
 </body>
 </html>

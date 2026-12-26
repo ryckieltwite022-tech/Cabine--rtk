@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>CABINE RTK FGM — Présence & Pertes</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .app-shell { max-width: 1020px; margin: 0 auto; min-height: 100vh; background: #f8fafc; display: flex; flex-direction: column; }
+    @media (min-width: 768px) {
+      .app-shell { margin: 16px auto; min-height: calc(100vh - 32px); border-radius: 26px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 20px 45px -20px rgba(15,23,42,.2); }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .app-shell { border: none !important; box-shadow: none !important; margin: 0 !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barre Android -->
+    <header class="no-print sticky top-0 z-30 bg-teal-700 text-white px-4 py-3.5 shadow flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 id="header-org" class="text-base sm:text-lg font-bold leading-tight truncate">CABINE RTK FGM</h1>
+        <p class="text-xs text-teal-100 truncate">Présence & Pertes • WhatsApp : 0971986598</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-save" type="button" class="px-3 py-2 rounded-xl bg-white text-teal-800 text-xs font-bold active:scale-95">Enregistrer</button>
+        <button id="btn-pdf" type="button" class="px-3 py-2 rounded-xl bg-teal-900 text-white text-xs font-bold active:scale-95">PDF</button>
+        <button id="btn-wa" type="button" class="px-3 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold active:scale-95">WhatsApp</button>
+      </div>
+    </header>
+
+    <!-- Onglets Desktop -->
+    <nav class="no-print hidden md:flex bg-white border-b border-slate-200 px-4 gap-2">
+      <button data-tab="calendrier" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-teal-700 text-teal-800">Calendrier & Fiche</button>
+      <button data-tab="stock" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600">Stock</button>
+      <button data-tab="parametres" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600">Paramètres</button>
+    </nav>
+
+    <main class="flex-1 p-3.5 sm:p-5 pb-28 md:pb-6 space-y-4">
+      <!-- ONGLET CALENDRIER & FICHE -->
+      <section id="view-calendrier" class="space-y-4">
+        <!-- Navigation Mois + Choix employé de la fiche -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-month" type="button" class="px-3 py-2 rounded-xl border border-slate-200 font-bold text-sm">‹</button>
+            <h2 id="month-label" class="font-bold text-slate-900 text-sm sm:text-base min-w-[150px] text-center capitalize"></h2>
+            <button id="btn-next-month" type="button" class="px-3 py-2 rounded-xl border border-slate-200 font-bold text-sm">›</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-semibold text-slate-600">Employé fiche :</label>
+            <select id="sheet-employee" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white"></select>
+            <span id="save-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Auto</span>
+          </div>
+        </div>
+
+        <!-- Calendrier mensuel -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-2">
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 pb-1">
+            <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+          </div>
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+
+        <!-- Pointage du jour sélectionné -->
+        <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">Pointage du <span id="selected-date-label" class="text-teal-700"></span></h3>
+            <div class="flex items-center gap-2">
+              <input id="quick-emp-name" type="text" placeholder="Nouvel employé..." class="px-2.5 py-1 rounded-xl border border-slate-200 text-xs" />
+              <button id="btn-quick-add-emp" type="button" class="px-3 py-1 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Employé</button>
+              <button id="btn-today" type="button" class="px-3 py-1 rounded-xl bg-teal-50 text-teal-800 text-xs font-bold">Aujourd'hui</button>
+            </div>
+          </div>
+          <div id="day-employees" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- FICHE (en-tête = UNIQUEMENT le nom de l'employé concerné) -->
+        <div class="bg-white rounded-2xl border border-slate-300 p-4 sm:p-5 space-y-4 shadow-sm overflow-visible">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+            <div>
+              <h2 id="sheet-emp-name" class="text-xl font-bold text-slate-900">Carole</h2>
+              <div class="no-print flex flex-wrap items-center gap-2 mt-2">
+                <button id="sheet-btn-save" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold active:scale-95">Enregistrer</button>
+                <button id="sheet-btn-edit" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold active:scale-95">Modifier</button>
+                <button id="sheet-btn-delete" type="button" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold active:scale-95">Supprimer</button>
+              </div>
+            </div>
+            <div class="text-right text-xs sm:text-sm tabular-nums space-y-0.5">
+              <p class="font-bold text-slate-800" id="sheet-ratio-summary">30/0 • Jours présents : 30</p>
+              <p class="text-slate-600">Demi-journées cumulées : <strong id="sheet-half-sum">0 j</strong> • Absences : <strong id="sheet-days">0 j</strong> (<span id="sheet-unjustified">0</span> non justifiée(s))</p>
+              <p class="text-slate-600" id="sheet-sunday-stats">0 dimanches P • 0 dimanches A</p>
+            </div>
+          </div>
+
+          <!-- Totaux Personnel / Équipe / Global -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs tabular-nums">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <p class="text-slate-500 font-semibold">Perte personnelle</p>
+              <p id="sum-perso-usd" class="text-base font-bold text-slate-900 mt-0.5">0,00 $</p>
+              <p id="sum-perso-cdf" class="font-semibold text-slate-600">0 FC</p>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
+              <p class="text-amber-800 font-semibold">Perte en équipe</p>
+              <p id="sum-team-usd" class="text-base font-bold text-amber-900 mt-0.5">0,00 $</p>
+              <p id="sum-team-cdf" class="font-semibold text-amber-800">0 FC</p>
+            </div>
+            <div class="rounded-xl bg-red-50/70 border border-red-200 p-3">
+              <p class="text-red-700 font-semibold">Total perte</p>
+              <p id="sum-total-usd" class="text-base font-bold text-red-700 mt-0.5">0,00 $</p>
+              <p id="sum-total-cdf" class="font-bold text-red-700">0 FC</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+              <thead>
+                <tr class="border-b border-slate-300 bg-slate-50 text-slate-600">
+                  <th class="py-2 px-2">Date</th>
+                  <th class="py-2 px-2">Type</th>
+                  <th class="py-2 px-2">Statut</th>
+                  <th class="py-2 px-2 text-right">Absence (j)</th>
+                  <th class="py-2 px-2 text-right">Perte USD</th>
+                  <th class="py-2 px-2 text-right">Perte FC</th>
+                  <th class="py-2 px-2">Motif</th>
+                </tr>
+              </thead>
+              <tbody id="sheet-tbody"></tbody>
+            </table>
+          </div>
+
+          <!-- Message bonus sur 3 lignes (complet, sans coupure) -->
+          <div id="bonus-alert" class="hidden rounded-xl border border-red-300 bg-red-50 p-4 mb-24 md:mb-4 text-xs sm:text-sm font-bold text-red-800 leading-relaxed overflow-visible space-y-1 tabular-nums"></div>
+
+          <!-- Signatures Patron & Employé -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200 text-xs text-slate-700">
+            <div class="rounded-xl border border-slate-200 p-3">
+              <p class="font-semibold text-slate-500">Signature du patron</p>
+              <p class="font-bold text-slate-900 mt-6">Ryckiel</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3">
+              <p class="font-semibold text-slate-500">Signature de l'employé</p>
+              <p id="sig-employee" class="font-bold text-slate-900 mt-6">Carole</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ONGLET STOCK -->
+      <section id="view-stock" class="no-print hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-slate-900">Stock des fiches enregistrées</h2>
+            <p class="text-xs text-slate-500">Imprimez en PDF ou envoyez sur WhatsApp (0971986598).</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">Sauvegarde JSON</button>
+            <label class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold cursor-pointer">
+              Importer JSON
+              <input id="file-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div id="stock-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ONGLET PARAMÈTRES -->
+      <section id="view-parametres" class="no-print hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+          <h2 class="font-bold text-slate-900">Paramètres</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nom de l'entreprise</label>
+              <input id="cfg-org" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Taux indicatif (1 USD en FC)</label>
+              <input id="cfg-fx" type="number" step="1" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums" />
+            </div>
+          </div>
+        </div>
+
+        <form id="form-add-emp" class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2.5 items-center">
+          <input id="new-emp-name" type="text" required placeholder="Nom du nouvel employé..." class="flex-1 min-w-[200px] px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-bold">Ajouter un employé</button>
+        </form>
+
+        <div id="emp-list" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- Navigation Basse Mobile -->
+    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-3">
+      <button data-tab="calendrier" class="m-tab py-3 text-xs font-bold text-teal-700">Calendrier</button>
+      <button data-tab="stock" class="m-tab py-3 text-xs font-semibold text-slate-500">Stock</button>
+      <button data-tab="parametres" class="m-tab py-3 text-xs font-semibold text-slate-500">Paramètres</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="no-print fixed bottom-20 md:bottom-6 right-4 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    (function () {
+      const KEY = 'cabine_rtk_fgm_presence_v10';
+      const BOSS_WA = '243971986598';
+      const HALF_OPTIONS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+
+      const pad = (n) => String(n).padStart(2, '0');
+      const toISO = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+      const todayISO = () => {
+        const d = new Date();
+        return toISO(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      };
+
+      const defaultDB = {
+        org: 'CABINE RTK FGM',
+        fxRate: 2280,
+        employees: ['Carole', 'Alain'],
+        records: {}
+      };
+
+      let db = (() => {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultDB));
+          const p = JSON.parse(raw);
+          const emps = Array.isArray(p.employees) && p.employees.length ? p.employees : defaultDB.employees;
+          return {
+            org: p.org || 'CABINE RTK FGM',
+            fxRate: Number(p.fxRate) > 0 ? Number(p.fxRate) : 2280,
+            employees: emps,
+            records: p.records && typeof p.records === 'object' ? p.records : {}
+          };
+        } catch {
+          return JSON.parse(JSON.stringify(defaultDB));
+        }
+      })();
+
+      let selectedDate = todayISO();
+      let viewYear = Number(selectedDate.slice(0, 4));
+      let viewMonth = Number(selectedDate.slice(5, 7));
+      let sheetEmployee = db.employees[0] || 'Carole';
+      let isEditingSheet = false;
+
+      const num = (v) => {
+        const n = parseFloat(String(v).replace(',', '.'));
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      };
+      const clampRatio = (v) => Math.min(1, Math.max(0, Math.round(num(v) * 100) / 100));
+      const fmtDays = (n) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const fmtUSD = (n) => `${(Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+      const fmtCDF = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR')} FC`;
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(window.__t);
+        window.__t = setTimeout(() => el.classList.add('hidden'), 2200);
+      }
+
+      function save(notify = false) {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(db));
+          document.getElementById('save-badge').textContent = 'Enregistré';
+          if (notify) toast('Fiche enregistrée dans le stock');
+        } catch {
+          toast('Erreur sauvegarde');
+        }
+      }
+
+      function deleteSheetMonth(year, month, name) {
+        const prefix = `${year}-${pad(month)}-`;
+        const dates = Object.keys(db.records).filter((d) => d.startsWith(prefix));
+        let removed = 0;
+        for (const d of dates) {
+          if (db.records[d] && Object.prototype.hasOwnProperty.call(db.records[d], name)) {
+            delete db.records[d][name];
+            removed += 1;
+            if (Object.keys(db.records[d]).length === 0) {
+              delete db.records[d];
+            }
+          }
+        }
+        isEditingSheet = false;
+        save(false);
+        toast(removed ? `Fiche de ${name} (${prefix.slice(0, 7)}) supprimée` : 'Aucune fiche à supprimer');
+        renderAll();
+        if (!document.getElementById('view-stock').classList.contains('hidden')) {
+          renderStock();
+        }
+      }
+
+      function addEmployee(name) {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        if (!db.employees.some((e) => e.toLowerCase() === clean.toLowerCase())) {
+          db.employees.push(clean);
+          save(true);
+          renderAll();
+          renderSettings();
+        }
+      }
+
+      function removeEmployee(name) {
+        if (db.employees.length <= 1) { toast('Au moins 1 employé requis'); return; }
+        db.employees = db.employees.filter((e) => e !== name);
+        if (sheetEmployee === name) sheetEmployee = db.employees[0];
+        save(true);
+        renderAll();
+        renderSettings();
+      }
+
+      function getEntry(date, name) {
+        const day = db.records[date];
+        if (!day || !day[name]) {
+          return { ratio: 1, scope: 'personnel', lossUSD: 0, lossCDF: 0, note: '' };
+        }
+        const e = day[name];
+        return {
+          ratio: clampRatio(e.ratio),
+          scope: e.scope === 'equipe' ? 'equipe' : 'personnel',
+          lossUSD: num(e.lossUSD),
+          lossCDF: num(e.lossCDF),
+          note: e.note || ''
+        };
+      }
+
+      function setRatio(date, name, ratio) {
+        if (!db.records[date]) db.records[date] = {};
+        const prev = getEntry(date, name);
+        db.records[date][name] = { ...prev, ratio: clampRatio(ratio) };
+        save(false);
+        renderAll();
+      }
+
+      function setScope(date, name, scope) {
+        if (!db.records[date]) db.records[date] = {};
+        const prev = getEntry(date, name);
+        db.records[date][name] = { ...prev, scope: scope === 'equipe' ? 'equipe' : 'personnel' };
+        save(false);
+        renderAll();
+      }
+
+      function setLoss(date, name, usdVal, cdfVal) {
+        if (!db.records[date]) db.records[date] = {};
+        const prev = getEntry(date, name);
+        let u = prev.lossUSD;
+        let c = prev.lossCDF;
+        if (usdVal !== undefined) { u = num(usdVal); c = u * db.fxRate; }
+        else if (cdfVal !== undefined) { c = num(cdfVal); u = c / Math.max(1, db.fxRate); }
+        db.records[date][name] = { ...prev, lossUSD: u, lossCDF: c };
+        save(false);
+        renderAll();
+      }
+
+      function setNote(date, name, note) {
+        if (!db.records[date]) db.records[date] = {};
+        const prev = getEntry(date, name);
+        db.records[date][name] = { ...prev, note };
+        save(false);
+        renderSheet();
+      }
+
+      function isSunday(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, (m || 1) - 1, d || 1).getDay() === 0;
+      }
+
+      function getEmployeeMonthData(year, month, name) {
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const prefix = `${year}-${pad(month)}-`;
+        const dates = Object.keys(db.records).filter((d) => d.startsWith(prefix)).sort();
+        const rows = [];
+        let fullAbsentCount = 0, unjustifiedCount = 0, halfPresentSum = 0, persoUSD = 0, persoCDF = 0, teamUSD = 0, teamCDF = 0;
+        let sundayAbsent = 0, sundayPresent = 0;
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = toISO(year, month, day);
+          const e = getEntry(iso, name);
+          const isFullAbsent = e.ratio <= 0.001;
+          if (isSunday(iso)) {
+            if (isFullAbsent) sundayAbsent += 1;
+            else sundayPresent += 1;
+          }
+        }
+
+        for (const d of dates) {
+          const e = getEntry(d, name);
+          const isFullAbsent = e.ratio <= 0.001;
+          const isHalf = e.ratio > 0.001 && e.ratio < 0.999;
+          const absentVal = isFullAbsent ? 1 : 0;
+          if (isFullAbsent || isHalf || e.lossUSD > 0.001 || e.lossCDF > 0.001 || e.note) {
+            const status = isFullAbsent ? 'Absent (1 j)' : isHalf ? `Demi-jour (${fmtDays(e.ratio)})` : 'Présent';
+            const justified = e.note.trim().length > 0;
+            rows.push({ date: d, status, ratio: e.ratio, scope: e.scope, absentVal, lossUSD: e.lossUSD, lossCDF: e.lossCDF, note: e.note, justified });
+            if (isFullAbsent) {
+              fullAbsentCount += 1;
+              if (!justified) unjustifiedCount += 1;
+            }
+            if (isHalf) {
+              halfPresentSum = Math.round((halfPresentSum + e.ratio) * 100) / 100;
+            }
+            if (e.scope === 'equipe') { teamUSD += e.lossUSD; teamCDF += e.lossCDF; }
+            else { persoUSD += e.lossUSD; persoCDF += e.lossCDF; }
+          }
+        }
+
+        const presentDays = Math.max(0, daysInMonth - fullAbsentCount);
+        const totalUSD = persoUSD + teamUSD;
+        const totalCDF = persoCDF + teamCDF;
+        const hasLoss = totalUSD > 0.001 || totalCDF > 0.001;
+        const noBonus = unjustifiedCount >= 2 || hasLoss;
+
+        const bonusLines = noBonus ? [
+          "Vous n'aurez aucun bonus ce mois-ci.",
+          `Absences non justifiées : ${unjustifiedCount} (≥ 2 annule le bonus) • Total absences : ${fullAbsentCount} j.`,
+          `Pertes du mois : ${fmtUSD(totalUSD)} / ${fmtCDF(totalCDF)} (1 perte annule le bonus).`
+        ] : [];
+
+        return {
+          daysInMonth, presentDays, halfPresentSum, rows, fullAbsentCount, unjustifiedCount,
+          persoUSD, persoCDF, teamUSD, teamCDF, totalUSD, totalCDF,
+          sundayAbsent, sundayPresent, hasLoss, noBonus, bonusLines,
+          bonusMessage: bonusLines.join(' ')
+        };
+      }
+
+      function renderEmployeeSelect() {
+        if (!db.employees.includes(sheetEmployee)) sheetEmployee = db.employees[0] || 'Carole';
+        const sel = document.getElementById('sheet-employee');
+        sel.innerHTML = db.employees.map((n) => `<option value="${esc(n)}" ${n === sheetEmployee ? 'selected' : ''}>${esc(n)}</option>`).join('');
+      }
+
+      function renderCalendar() {
+        document.getElementById('header-org').textContent = db.org || 'CABINE RTK FGM';
+        const dt = new Date(viewYear, viewMonth - 1, 1);
+        document.getElementById('month-label').textContent = dt.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        const firstWeekday = (dt.getDay() + 6) % 7;
+        const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+        const grid = document.getElementById('calendar-grid');
+        const cells = [];
+        for (let i = 0; i < firstWeekday; i++) cells.push('<div></div>');
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = toISO(viewYear, viewMonth, day);
+          const isSel = iso === selectedDate;
+          const hasAbsence = db.employees.some((n) => getEntry(iso, n).ratio <= 0.001);
+          cells.push(`
+            <button type="button" data-iso="${iso}" class="cal-day h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center ${
+              isSel ? 'bg-teal-700 text-white border-teal-800' : hasAbsence ? 'bg-red-50 text-red-700 border-red-200' : 'bg-slate-50 text-slate-800 border-slate-200'
+            }">
+              <span>${day}</span>
+              ${hasAbsence ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-amber-300' : 'bg-red-500'} mt-0.5"></span>` : ''}
+            </button>
+          `);
+        }
+        grid.innerHTML = cells.join('');
+        grid.querySelectorAll('.cal-day').forEach((b) => b.addEventListener('click', () => { selectedDate = b.dataset.iso; renderAll(); }));
+      }
+
+      function renderDayPointage() {
+        document.getElementById('selected-date-label').textContent = selectedDate;
+        const box = document.getElementById('day-employees');
+        const opts = HALF_OPTIONS.map((v) => `<option value="${v}">${v} j</option>`).join('');
+
+        box.innerHTML = db.employees.map((name) => {
+          const e = getEntry(selectedDate, name);
+          const isHalf = e.ratio > 0.001 && e.ratio < 0.999;
+          return `
+            <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/50">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-slate-900">${esc(name)}</h4>
+                  <p class="text-[11px] text-slate-500 tabular-nums">${e.ratio <= 0.001 ? 'Absent (1 j)' : isHalf ? `Demi-jour (${fmtDays(e.ratio)} j)` : 'Présent'}</p>
+                </div>
+                <select data-scope="${esc(name)}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">
+                  <option value="personnel" ${e.scope === 'personnel' ? 'selected' : ''}>Personnel</option>
+                  <option value="equipe" ${e.scope === 'equipe' ? 'selected' : ''}>Équipe</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-n="${esc(name)}" data-r="1" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio >= 0.999 ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200'}">Présent</button>
+                <button type="button" data-n="${esc(name)}" data-r="0" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio <= 0.001 ? 'bg-red-600 text-white border-red-700' : 'bg-white text-slate-700 border-slate-200'}">Absent</button>
+                <select data-half="${esc(name)}" class="px-2 py-1.5 rounded-xl border ${isHalf ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'} text-xs font-bold tabular-nums">
+                  <option value="">Demi-jour (0.2-0.9)</option>
+                  ${opts.replace(`value="${e.ratio}"`, `value="${e.ratio}" selected`)}
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label class="text-[10px] text-slate-500 font-semibold">Perte USD</label>
+                  <input type="number" step="0.01" min="0" value="${e.lossUSD.toFixed(2)}" data-usd="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-red-600" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-500 font-semibold">Perte FC</label>
+                  <input type="number" step="1" min="0" value="${Math.round(e.lossCDF)}" data-cdf="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-amber-700" />
+                </div>
+              </div>
+              <input type="text" value="${esc(e.note)}" data-note="${esc(name)}" placeholder="Motif (vide = absence non justifiée)..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+            </div>
+          `;
+        }).join('');
+
+        box.querySelectorAll('.r-btn').forEach((b) => b.addEventListener('click', () => setRatio(selectedDate, b.dataset.n, b.dataset.r)));
+        box.querySelectorAll('[data-half]').forEach((s) => s.addEventListener('change', () => { if (s.value) setRatio(selectedDate, s.dataset.half, s.value); }));
+        box.querySelectorAll('[data-scope]').forEach((s) => s.addEventListener('change', () => setScope(selectedDate, s.dataset.scope, s.value)));
+        box.querySelectorAll('[data-usd]').forEach((i) => i.addEventListener('change', () => setLoss(selectedDate, i.dataset.usd, i.value, undefined)));
+        box.querySelectorAll('[data-cdf]').forEach((i) => i.addEventListener('change', () => setLoss(selectedDate, i.dataset.cdf, undefined, i.value)));
+        box.querySelectorAll('[data-note]').forEach((i) => i.addEventListener('change', () => setNote(selectedDate, i.dataset.note, i.value)));
+      }
+
+      function renderSheet() {
+        const data = getEmployeeMonthData(viewYear, viewMonth, sheetEmployee);
+        document.getElementById('sheet-emp-name').textContent = sheetEmployee;
+        document.getElementById('sig-employee').textContent = sheetEmployee;
+
+        const editBtn = document.getElementById('sheet-btn-edit');
+        if (editBtn) {
+          editBtn.textContent = isEditingSheet ? 'Terminer modif' : 'Modifier';
+          editBtn.className = isEditingSheet
+            ? 'px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold active:scale-95'
+            : 'px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold active:scale-95';
+        }
+
+        document.getElementById('sheet-ratio-summary').textContent =
+          `${data.daysInMonth}/${data.fullAbsentCount} • Jours présents : ${data.presentDays}`;
+        document.getElementById('sheet-half-sum').textContent = `${fmtDays(data.halfPresentSum)} j`;
+        document.getElementById('sheet-days').textContent = `${data.fullAbsentCount} j`;
+        document.getElementById('sheet-unjustified').textContent = String(data.unjustifiedCount);
+        document.getElementById('sheet-sunday-stats').textContent =
+          `${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A`;
+        document.getElementById('sum-perso-usd').textContent = fmtUSD(data.persoUSD);
+        document.getElementById('sum-perso-cdf').textContent = fmtCDF(data.persoCDF);
+        document.getElementById('sum-team-usd').textContent = fmtUSD(data.teamUSD);
+        document.getElementById('sum-team-cdf').textContent = fmtCDF(data.teamCDF);
+        document.getElementById('sum-total-usd').textContent = fmtUSD(data.totalUSD);
+        document.getElementById('sum-total-cdf').textContent = fmtCDF(data.totalCDF);
+
+        const alertEl = document.getElementById('bonus-alert');
+        if (data.noBonus) {
+          alertEl.innerHTML = data.bonusLines.map((l) => `<p>${esc(l)}</p>`).join('');
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.innerHTML = '';
+          alertEl.classList.add('hidden');
+        }
+
+        const tbody = document.getElementById('sheet-tbody');
+        if (!data.rows.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Aucune absence ou perte enregistrée ce mois-ci.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.rows.map((r) => {
+          if (!isEditingSheet) {
+            return `
+              <tr class="border-b border-slate-100">
+                <td class="py-2 px-2 whitespace-nowrap">${r.date}</td>
+                <td class="py-2 px-2">${r.scope === 'equipe' ? 'Équipe' : 'Personnel'}</td>
+                <td class="py-2 px-2">${r.status}</td>
+                <td class="py-2 px-2 text-right">${r.absentVal}</td>
+                <td class="py-2 px-2 text-right font-semibold text-red-600">${fmtUSD(r.lossUSD)}</td>
+                <td class="py-2 px-2 text-right font-semibold text-amber-700">${fmtCDF(r.lossCDF)}</td>
+                <td class="py-2 px-2 text-slate-600">${esc(r.note || 'Non justifiée')}</td>
+              </tr>
+            `;
+          }
+          return `
+            <tr class="border-b border-slate-100 bg-amber-50/40">
+              <td class="py-2 px-2 whitespace-nowrap">${r.date}</td>
+              <td class="py-2 px-2">
+                <select data-row-scope="${r.date}" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs">
+                  <option value="personnel" ${r.scope === 'personnel' ? 'selected' : ''}>Personnel</option>
+                  <option value="equipe" ${r.scope === 'equipe' ? 'selected' : ''}>Équipe</option>
+                </select>
+              </td>
+              <td class="py-2 px-2">
+                <select data-row-ratio="${r.date}" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs">
+                  <option value="1" ${r.ratio >= 0.999 ? 'selected' : ''}>Présent</option>
+                  <option value="0" ${r.ratio <= 0.001 ? 'selected' : ''}>Absent (1 j)</option>
+                  ${HALF_OPTIONS.map((v) => `<option value="${v}" ${Math.abs(r.ratio - v) < 0.001 ? 'selected' : ''}>Demi-jour (${v})</option>`).join('')}
+                </select>
+              </td>
+              <td class="py-2 px-2 text-right">${r.absentVal}</td>
+              <td class="py-2 px-2 text-right">
+                <input type="number" step="0.01" min="0" value="${r.lossUSD.toFixed(2)}" data-row-usd="${r.date}" class="w-20 px-1.5 py-1 rounded border border-slate-300 bg-white text-right text-xs font-semibold text-red-600" />
+              </td>
+              <td class="py-2 px-2 text-right">
+                <input type="number" step="1" min="0" value="${Math.round(r.lossCDF)}" data-row-cdf="${r.date}" class="w-24 px-1.5 py-1 rounded border border-slate-300 bg-white text-right text-xs font-semibold text-amber-700" />
+              </td>
+              <td class="py-2 px-2">
+                <input type="text" value="${esc(r.note)}" data-row-note="${r.date}" placeholder="Motif..." class="w-full min-w-[130px] px-2 py-1 rounded border border-slate-300 bg-white text-xs" />
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        if (isEditingSheet) {
+          tbody.querySelectorAll('[data-row-scope]').forEach((s) => s.addEventListener('change', () => setScope(s.dataset.rowScope, sheetEmployee, s.value)));
+          tbody.querySelectorAll('[data-row-ratio]').forEach((s) => s.addEventListener('change', () => setRatio(s.dataset.rowRatio, sheetEmployee, s.value)));
+          tbody.querySelectorAll('[data-row-usd]').forEach((i) => i.addEventListener('change', () => setLoss(i.dataset.rowUsd, sheetEmployee, i.value, undefined)));
+          tbody.querySelectorAll('[data-row-cdf]').forEach((i) => i.addEventListener('change', () => setLoss(i.dataset.rowUsd || i.dataset.rowCdf, sheetEmployee, undefined, i.value)));
+          tbody.querySelectorAll('[data-row-note]').forEach((i) => i.addEventListener('change', () => setNote(i.dataset.rowNote, sheetEmployee, i.value)));
+        }
+      }
+
+      function buildPDF(year, month, name, download = true) {
+        const data = getEmployeeMonthData(year, month, name);
+        if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return data; }
+        const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+        doc.setFontSize(12);
+        doc.text(db.org || 'CABINE RTK FGM', 40, 32);
+        doc.setFontSize(16);
+        doc.text(name, 40, 54);
+        doc.setFontSize(10);
+        doc.text(`${data.daysInMonth}/${data.fullAbsentCount}   |   Jours presents : ${data.presentDays}   |   Demi-j cumules : ${fmtDays(data.halfPresentSum)} j   |   Absences : ${data.fullAbsentCount} j`, 40, 72);
+        doc.text(`${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A   |   Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC   |   Equipe : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC`, 40, 88);
+
+        doc.autoTable({
+          startY: 104,
+          head: [['Date', 'Type', 'Statut', 'Absence (j)', 'Perte USD', 'Perte FC', 'Motif']],
+          body: data.rows.map((r) => [r.date, r.scope === 'equipe' ? 'Equipe' : 'Personnel', r.status, String(r.absentVal), `${r.lossUSD.toFixed(2)} $`, `${Math.round(r.lossCDF)} FC`, r.note || 'Non justifiee']),
+          foot: [['TOTAL', '', '', String(data.fullAbsentCount), `${data.totalUSD.toFixed(2)} $`, `${Math.round(data.totalCDF)} FC`, '']]
+        });
+
+        let yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 28 : 500;
+        if (data.noBonus) {
+          doc.setTextColor(185, 28, 28);
+          for (const line of data.bonusLines) {
+            const wrapped = doc.splitTextToSize(line, 515);
+            doc.text(wrapped, 40, yEnd);
+            yEnd += wrapped.length * 14 + 2;
+          }
+          doc.setTextColor(0, 0, 0);
+          yEnd += 14;
+        }
+        doc.text('Signature du patron : Ryckiel', 40, yEnd);
+        doc.text(`Signature de l'employe : ${name}`, 320, yEnd);
+
+        if (download) doc.save(`fiche-${name.toLowerCase()}-${year}-${pad(month)}.pdf`);
+        return data;
+      }
+
+      function sendWhatsApp(year, month, name) {
+        const data = buildPDF(year, month, name, true);
+        const msg = encodeURIComponent(
+          `${db.org || 'CABINE RTK FGM'} — Fiche (${year}-${pad(month)}) - ${name}\n` +
+          `${data.daysInMonth}/${data.fullAbsentCount} • Jours présents : ${data.presentDays} • Demi-j : ${fmtDays(data.halfPresentSum)} j\n` +
+          `Absences : ${data.fullAbsentCount} j (${data.unjustifiedCount} non justifiée(s))\n` +
+          `${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A\n` +
+          `Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC\n` +
+          `Équipe : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC\n` +
+          `TOTAL : ${data.totalUSD.toFixed(2)} $ / ${Math.round(data.totalCDF)} FC\n` +
+          (data.noBonus ? `${data.bonusLines.join('\n')}\n` : '') +
+          `(PDF téléchargé : joignez le fichier dans WhatsApp)`
+        );
+        window.open(`https://wa.me/${BOSS_WA}?text=${msg}`, '_blank');
+      }
+
+      function renderStock() {
+        const months = [...new Set(Object.keys(db.records).map((d) => d.slice(0, 7)))].sort((a, b) => b.localeCompare(a));
+        const box = document.getElementById('stock-list');
+        const cards = [];
+        for (const ym of months) {
+          const [y, m] = ym.split('-').map(Number);
+          for (const name of db.employees) {
+            const d = getEmployeeMonthData(y, m, name);
+            if (!d.rows.length) continue;
+            cards.push(`
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="font-bold text-sm text-slate-900">${esc(name)} — ${ym}</p>
+                  <p class="text-xs text-slate-500 tabular-nums">${d.daysInMonth}/${d.fullAbsentCount} • Présents: ${d.presentDays} • Demi-j: ${fmtDays(d.halfPresentSum)} j • ${d.sundayPresent} dim P / ${d.sundayAbsent} dim A • Total: ${fmtUSD(d.totalUSD)} / ${fmtCDF(d.totalCDF)}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-open="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Ouvrir</button>
+                  <button type="button" data-edit="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold">Modifier</button>
+                  <button type="button" data-del="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">Supprimer</button>
+                  <button type="button" data-pdf="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold">PDF</button>
+                  <button type="button" data-wa="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">WhatsApp</button>
+                </div>
+              </div>
+            `);
+          }
+        }
+        box.innerHTML = cards.length ? cards.join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Aucune fiche dans le stock.</div>';
+
+        box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
+          const [ym, name] = b.dataset.open.split('|');
+          const [y, m] = ym.split('-').map(Number);
+          viewYear = y; viewMonth = m; sheetEmployee = name; selectedDate = toISO(y, m, 1); isEditingSheet = false;
+          setTab('calendrier'); renderAll();
+        }));
+        box.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+          const [ym, name] = b.dataset.edit.split('|');
+          const [y, m] = ym.split('-').map(Number);
+          viewYear = y; viewMonth = m; sheetEmployee = name; selectedDate = toISO(y, m, 1); isEditingSheet = true;
+          setTab('calendrier'); renderAll();
+        }));
+        box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+          const [ym, name] = b.dataset.del.split('|');
+          const [y, m] = ym.split('-').map(Number);
+          if (confirm(`Supprimer la fiche de ${name} (${ym}) ?`)) {
+            deleteSheetMonth(y, m, name);
+          }
+        }));
+        box.querySelectorAll('[data-pdf]').forEach((b) => b.addEventListener('click', () => {
+          const [ym, name] = b.dataset.pdf.split('|');
+          const [y, m] = ym.split('-').map(Number);
+          buildPDF(y, m, name, true);
+        }));
+        box.querySelectorAll('[data-wa]').forEach((b) => b.addEventListener('click', () => {
+          const [ym, name] = b.dataset.wa.split('|');
+          const [y, m] = ym.split('-').map(Number);
+          sendWhatsApp(y, m, name);
+        }));
+      }
+
+      function renderSettings() {
+        document.getElementById('cfg-org').value = db.org || 'CABINE RTK FGM';
+        document.getElementById('cfg-fx').value = db.fxRate;
+        const box = document.getElementById('emp-list');
+        box.innerHTML = db.employees.map((name) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3 flex items-center justify-between">
+            <span class="font-bold text-sm text-slate-900">${esc(name)}</span>
+            ${db.employees.length > 1 ? `<button type="button" data-rm="${esc(name)}" class="px-3 py-1 rounded-xl border border-red-200 text-red-600 text-xs font-bold">Supprimer</button>` : ''}
+          </div>
+        `).join('');
+        box.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => removeEmployee(b.dataset.rm)));
+      }
+
+      function renderAll() {
+        renderEmployeeSelect();
+        renderCalendar();
+        renderDayPointage();
+        renderSheet();
+      }
+
+      function setTab(tab) {
+        document.getElementById('view-calendrier').classList.toggle('hidden', tab !== 'calendrier');
+        document.getElementById('view-stock').classList.toggle('hidden', tab !== 'stock');
+        document.getElementById('view-parametres').classList.toggle('hidden', tab !== 'parametres');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const a = b.dataset.tab === tab;
+          b.className = `tab-btn px-4 py-3 text-sm font-semibold border-b-2 ${a ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-600'}`;
+        });
+        document.querySelectorAll('.m-tab').forEach((b) => {
+          const a = b.dataset.tab === tab;
+          b.className = `m-tab py-3 text-xs ${a ? 'font-bold text-teal-700' : 'font-semibold text-slate-500'}`;
+        });
+        if (tab === 'stock') renderStock();
+        if (tab === 'parametres') renderSettings();
+      }
+
+      document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+      document.getElementById('sheet-employee').addEventListener('change', (e) => { sheetEmployee = e.target.value; isEditingSheet = false; renderSheet(); });
+      document.getElementById('btn-save').addEventListener('click', () => { isEditingSheet = false; save(true); renderSheet(); });
+      document.getElementById('sheet-btn-save').addEventListener('click', () => { isEditingSheet = false; save(true); renderSheet(); });
+      document.getElementById('sheet-btn-edit').addEventListener('click', () => {
+        isEditingSheet = !isEditingSheet;
+        renderSheet();
+        toast(isEditingSheet ? 'Mode modification activé' : 'Modifications prêtes');
+      });
+      document.getElementById('sheet-btn-delete').addEventListener('click', () => {
+        const ym = `${viewYear}-${pad(viewMonth)}`;
+        if (confirm(`Supprimer la fiche de présence de ${sheetEmployee} pour ${ym} ?`)) {
+          deleteSheetMonth(viewYear, viewMonth, sheetEmployee);
+        }
+      });
+      document.getElementById('btn-pdf').addEventListener('click', () => buildPDF(viewYear, viewMonth, sheetEmployee, true));
+      document.getElementById('btn-wa').addEventListener('click', () => sendWhatsApp(viewYear, viewMonth, sheetEmployee));
+
+      document.getElementById('btn-quick-add-emp').addEventListener('click', () => {
+        const inp = document.getElementById('quick-emp-name');
+        addEmployee(inp.value);
+        inp.value = '';
+      });
+      document.getElementById('form-add-emp').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('new-emp-name');
+        addEmployee(inp.value);
+        inp.value = '';
+      });
+
+      document.getElementById('btn-prev-month').addEventListener('click', () => { viewMonth -= 1; if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; } selectedDate = toISO(viewYear, viewMonth, 1); isEditingSheet = false; renderAll(); });
+      document.getElementById('btn-next-month').addEventListener('click', () => { viewMonth += 1; if (viewMonth > 12) { viewMonth = 1; viewYear += 1; } selectedDate = toISO(viewYear, viewMonth, 1); isEditingSheet = false; renderAll(); });
+      document.getElementById('btn-today').addEventListener('click', () => { selectedDate = todayISO(); viewYear = Number(selectedDate.slice(0, 4)); viewMonth = Number(selectedDate.slice(5, 7)); isEditingSheet = false; renderAll(); });
+
+      document.getElementById('cfg-org').addEventListener('change', (e) => { db.org = e.target.value.trim() || 'CABINE RTK FGM'; save(); renderCalendar(); });
+      document.getElementById('cfg-fx').addEventListener('change', (e) => { db.fxRate = Math.max(1, num(e.target.value) || 2280); save(); renderAll(); });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `stock-cabine-rtk-fgm-${todayISO()}.json`;
+        a.click();
+      });
+
+      document.getElementById('file-import-json').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(String(r.result));
+            if (p && p.records) {
+              db = {
+                org: p.org || 'CABINE RTK FGM',
+                fxRate: Number(p.fxRate) > 0 ? Number(p.fxRate) : 2280,
+                employees: Array.isArray(p.employees) && p.employees.length ? p.employees : db.employees,
+                records: p.records
+              };
+              save(true); renderAll(); renderStock(); renderSettings();
+            }
+          } catch { toast('JSON invalide'); }
+        };
+        r.readAsText(f);
+      });
+
+      save(false);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -137,7 +137,8 @@
             </table>
           </div>
 
-          <!-- Message bonus sur 3 lignes (complet, sans coupure) -->
+          <!-- Messages d'état (félicitations sans absence + alerte bonus si applicable) -->
+          <div id="congrats-alert" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm font-bold text-emerald-800 leading-relaxed overflow-visible"></div>
           <div id="bonus-alert" class="hidden rounded-xl border border-red-300 bg-red-50 p-4 mb-24 md:mb-4 text-xs sm:text-sm font-bold text-red-800 leading-relaxed overflow-visible space-y-1 tabular-nums"></div>
 
           <!-- Signatures Patron & Employé -->
@@ -419,7 +420,12 @@
         const totalUSD = persoUSD + teamUSD;
         const totalCDF = persoCDF + teamCDF;
         const hasLoss = totalUSD > 0.001 || totalCDF > 0.001;
+        const hasNoAbsence = fullAbsentCount === 0;
         const noBonus = unjustifiedCount >= 2 || hasLoss;
+
+        const congratsMessage = hasNoAbsence
+          ? `Félicitations ${name} ! Aucune absence enregistrée ce mois-ci.`
+          : '';
 
         const bonusLines = noBonus ? [
           "Vous n'aurez aucun bonus ce mois-ci.",
@@ -430,7 +436,7 @@
         return {
           daysInMonth, presentDays, halfPresentSum, rows, fullAbsentCount, unjustifiedCount,
           persoUSD, persoCDF, teamUSD, teamCDF, totalUSD, totalCDF,
-          sundayAbsent, sundayPresent, hasLoss, noBonus, bonusLines,
+          sundayAbsent, sundayPresent, hasLoss, hasNoAbsence, congratsMessage, noBonus, bonusLines,
           bonusMessage: bonusLines.join(' ')
         };
       }
@@ -545,6 +551,15 @@
         document.getElementById('sum-total-usd').textContent = fmtUSD(data.totalUSD);
         document.getElementById('sum-total-cdf').textContent = fmtCDF(data.totalCDF);
 
+        const congratsEl = document.getElementById('congrats-alert');
+        if (data.hasNoAbsence) {
+          congratsEl.textContent = data.congratsMessage;
+          congratsEl.classList.remove('hidden');
+        } else {
+          congratsEl.textContent = '';
+          congratsEl.classList.add('hidden');
+        }
+
         const alertEl = document.getElementById('bonus-alert');
         if (data.noBonus) {
           alertEl.innerHTML = data.bonusLines.map((l) => `<p>${esc(l)}</p>`).join('');
@@ -632,6 +647,13 @@
         });
 
         let yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 28 : 500;
+        if (data.hasNoAbsence) {
+          doc.setTextColor(4, 120, 87);
+          const wrappedCongrats = doc.splitTextToSize(`Felicitations ${name} ! Aucune absence enregistree ce mois-ci.`, 515);
+          doc.text(wrappedCongrats, 40, yEnd);
+          yEnd += wrappedCongrats.length * 14 + 8;
+          doc.setTextColor(0, 0, 0);
+        }
         if (data.noBonus) {
           doc.setTextColor(185, 28, 28);
           for (const line of data.bonusLines) {
@@ -659,6 +681,7 @@
           `Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC\n` +
           `Équipe : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC\n` +
           `TOTAL : ${data.totalUSD.toFixed(2)} $ / ${Math.round(data.totalCDF)} FC\n` +
+          (data.hasNoAbsence ? `${data.congratsMessage}\n` : '') +
           (data.noBonus ? `${data.bonusLines.join('\n')}\n` : '') +
           `(PDF téléchargé : joignez le fichier dans WhatsApp)`
         );

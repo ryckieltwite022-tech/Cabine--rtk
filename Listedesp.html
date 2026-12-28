@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f766e" />
-  <title>CABINE RTK FGM — Présence & Pertes</title>
+  <title>FICHE DE PRÉSENCE — CABINE RTK FGM</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -29,7 +29,7 @@
     <header class="no-print sticky top-0 z-30 bg-teal-700 text-white px-4 py-3.5 shadow flex items-center justify-between gap-2">
       <div class="min-w-0">
         <h1 id="header-org" class="text-base sm:text-lg font-bold leading-tight truncate">CABINE RTK FGM</h1>
-        <p class="text-xs text-teal-100 truncate">Présence & Pertes • WhatsApp : 0971986598</p>
+        <p class="text-xs text-teal-100 truncate">FICHE DE PRÉSENCE • WhatsApp : 0971986598</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btn-save" type="button" class="px-3 py-2 rounded-xl bg-white text-teal-800 text-xs font-bold active:scale-95">Enregistrer</button>
@@ -40,7 +40,7 @@
 
     <!-- Onglets Desktop -->
     <nav class="no-print hidden md:flex bg-white border-b border-slate-200 px-4 gap-2">
-      <button data-tab="calendrier" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-teal-700 text-teal-800">Calendrier & Fiche</button>
+      <button data-tab="calendrier" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-teal-700 text-teal-800">Calendrier & FICHE DE PRÉSENCE</button>
       <button data-tab="stock" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600">Stock</button>
       <button data-tab="parametres" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-600">Paramètres</button>
     </nav>
@@ -83,10 +83,11 @@
           <div id="day-employees" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- FICHE (en-tête = UNIQUEMENT le nom de l'employé concerné) -->
+        <!-- FICHE DE PRÉSENCE -->
         <div class="bg-white rounded-2xl border border-slate-300 p-4 sm:p-5 space-y-4 shadow-sm overflow-visible">
           <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
+              <p class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-teal-800">FICHE DE PRÉSENCE</p>
               <h2 id="sheet-emp-name" class="text-xl font-bold text-slate-900">Carole</h2>
               <div class="no-print flex flex-wrap items-center gap-2 mt-2">
                 <button id="sheet-btn-save" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold active:scale-95">Enregistrer</button>
@@ -95,28 +96,9 @@
               </div>
             </div>
             <div class="text-right text-xs sm:text-sm tabular-nums space-y-0.5">
-              <p class="font-bold text-slate-800" id="sheet-ratio-summary">30/0 • Jours présents : 30</p>
-              <p class="text-slate-600">Demi-journées cumulées : <strong id="sheet-half-sum">0 j</strong> • Absences : <strong id="sheet-days">0 j</strong> (<span id="sheet-unjustified">0</span> non justifiée(s))</p>
+              <p class="font-bold text-slate-800" id="sheet-ratio-summary">30/0 • Présence cumulée : 30 j</p>
+              <p class="text-slate-600">Présences partielles : <strong id="sheet-half-sum">0 j</strong> • Absences : <strong id="sheet-days">0 j</strong> (<span id="sheet-unjustified">0</span> non justifiée(s))</p>
               <p class="text-slate-600" id="sheet-sunday-stats">0 dimanches P • 0 dimanches A</p>
-            </div>
-          </div>
-
-          <!-- Totaux Personnel / Équipe / Global -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs tabular-nums">
-            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
-              <p class="text-slate-500 font-semibold">Perte personnelle</p>
-              <p id="sum-perso-usd" class="text-base font-bold text-slate-900 mt-0.5">0,00 $</p>
-              <p id="sum-perso-cdf" class="font-semibold text-slate-600">0 FC</p>
-            </div>
-            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3">
-              <p class="text-amber-800 font-semibold">Perte en équipe</p>
-              <p id="sum-team-usd" class="text-base font-bold text-amber-900 mt-0.5">0,00 $</p>
-              <p id="sum-team-cdf" class="font-semibold text-amber-800">0 FC</p>
-            </div>
-            <div class="rounded-xl bg-red-50/70 border border-red-200 p-3">
-              <p class="text-red-700 font-semibold">Total perte</p>
-              <p id="sum-total-usd" class="text-base font-bold text-red-700 mt-0.5">0,00 $</p>
-              <p id="sum-total-cdf" class="font-bold text-red-700">0 FC</p>
             </div>
           </div>
 
@@ -126,7 +108,8 @@
                 <tr class="border-b border-slate-300 bg-slate-50 text-slate-600">
                   <th class="py-2 px-2">Date</th>
                   <th class="py-2 px-2">Type</th>
-                  <th class="py-2 px-2">Statut</th>
+                  <th class="py-2 px-2">Mention</th>
+                  <th class="py-2 px-2 text-right">Présence (j)</th>
                   <th class="py-2 px-2 text-right">Absence (j)</th>
                   <th class="py-2 px-2 text-right">Perte USD</th>
                   <th class="py-2 px-2 text-right">Perte FC</th>
@@ -137,7 +120,99 @@
             </table>
           </div>
 
-          <!-- Messages d'état (félicitations sans absence + alerte bonus si applicable) -->
+          <!-- Récapitulatif des pertes du mois en bas de la fiche -->
+          <div class="rounded-2xl border border-red-200 bg-red-50/40 p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-red-900">Récapitulatif des pertes du mois</h3>
+              <div class="flex items-center gap-2">
+                <button id="btn-toggle-loss-box" type="button" class="no-print px-3 py-1 rounded-xl border border-red-300 bg-white text-red-800 text-xs font-bold active:scale-95">
+                  + Perte à une date
+                </button>
+                <span id="loss-save-status" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-red-200 text-red-700">Fiche non enregistrée</span>
+              </div>
+            </div>
+
+            <!-- Saisie rapide repliable d'une perte encaissée à une date choisie -->
+            <div id="loss-picker-panel" class="no-print hidden rounded-xl bg-white border border-red-200 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-xs font-bold text-slate-800">Ajout / calcul perte encaissée à une date</p>
+                <span class="text-[11px] text-slate-500 tabular-nums">Équipe = tous les employés • Personnel = employé choisi</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Date</label>
+                  <input id="loss-picker-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Type</label>
+                  <select id="loss-picker-scope" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                    <option value="personnel">Personnel</option>
+                    <option value="equipe">Équipe (tous)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Perte USD</label>
+                  <input id="loss-picker-usd" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums font-semibold text-red-600" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Perte FC</label>
+                  <input id="loss-picker-cdf" type="number" step="1" min="0" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums font-semibold text-amber-700" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-1">Motif</label>
+                  <input id="loss-picker-note" type="text" placeholder="Ex. Casse / erreur..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p id="loss-picker-preview" class="text-xs font-semibold text-slate-700 tabular-nums">Total estimé du mois : 0,00 $ / 0 FC</p>
+                <button id="btn-add-loss-date" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold active:scale-95">Enregistrer la perte de cette date</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto bg-white rounded-xl border border-red-200">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm tabular-nums">
+                <thead>
+                  <tr class="border-b border-red-200 bg-red-50 text-red-900">
+                    <th class="py-2 px-2.5">Date</th>
+                    <th class="py-2 px-2.5">Type</th>
+                    <th class="py-2 px-2.5 text-right">Perte USD</th>
+                    <th class="py-2 px-2.5 text-right">Perte FC</th>
+                    <th class="py-2 px-2.5">Motif</th>
+                  </tr>
+                </thead>
+                <tbody id="loss-tbody"></tbody>
+                <tfoot>
+                  <tr class="border-t-2 border-red-300 bg-red-100/70 font-bold text-red-900">
+                    <td colspan="2" class="py-2 px-2.5">Perte totale du mois</td>
+                    <td id="loss-total-usd" class="py-2 px-2.5 text-right">0,00 $</td>
+                    <td id="loss-total-cdf" class="py-2 px-2.5 text-right">0 FC</td>
+                    <td id="loss-total-note" class="py-2 px-2.5 text-xs font-semibold">Personnel + Équipe</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Totaux Personnel / Équipe / Global -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs tabular-nums">
+              <div class="rounded-xl bg-white border border-slate-200 p-3">
+                <p class="text-slate-500 font-semibold">Perte personnelle</p>
+                <p id="sum-perso-usd" class="text-base font-bold text-slate-900 mt-0.5">0,00 $</p>
+                <p id="sum-perso-cdf" class="font-semibold text-slate-600">0 FC</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3">
+                <p class="text-amber-800 font-semibold">Perte en équipe (tous)</p>
+                <p id="sum-team-usd" class="text-base font-bold text-amber-900 mt-0.5">0,00 $</p>
+                <p id="sum-team-cdf" class="font-semibold text-amber-800">0 FC</p>
+              </div>
+              <div class="rounded-xl bg-red-50 border border-red-200 p-3">
+                <p class="text-red-700 font-semibold">Perte totale du mois</p>
+                <p id="sum-total-usd" class="text-base font-bold text-red-700 mt-0.5">0,00 $</p>
+                <p id="sum-total-cdf" class="font-bold text-red-700">0 FC</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Messages d'état -->
           <div id="congrats-alert" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm font-bold text-emerald-800 leading-relaxed overflow-visible"></div>
           <div id="bonus-alert" class="hidden rounded-xl border border-red-300 bg-red-50 p-4 mb-24 md:mb-4 text-xs sm:text-sm font-bold text-red-800 leading-relaxed overflow-visible space-y-1 tabular-nums"></div>
 
@@ -159,7 +234,7 @@
       <section id="view-stock" class="no-print hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="font-bold text-slate-900">Stock des fiches enregistrées</h2>
+            <h2 class="font-bold text-slate-900">Stock des FICHE DE PRÉSENCE enregistrées</h2>
             <p class="text-xs text-slate-500">Imprimez en PDF ou envoyez sur WhatsApp (0971986598).</p>
           </div>
           <div class="flex gap-2">
@@ -210,9 +285,9 @@
 
   <script>
     (function () {
-      const KEY = 'cabine_rtk_fgm_presence_v10';
+      const KEY = 'cabine_rtk_fgm_presence_v15';
       const BOSS_WA = '243971986598';
-      const HALF_OPTIONS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+      const PARTIAL_OPTIONS = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
 
       const pad = (n) => String(n).padStart(2, '0');
       const toISO = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
@@ -225,12 +300,14 @@
         org: 'CABINE RTK FGM',
         fxRate: 2280,
         employees: ['Carole', 'Alain'],
-        records: {}
+        records: {},
+        teamLosses: {},
+        savedSheets: {}
       };
 
       let db = (() => {
         try {
-          const raw = localStorage.getItem(KEY);
+          const raw = localStorage.getItem(KEY) || localStorage.getItem('cabine_rtk_fgm_presence_v14') || localStorage.getItem('cabine_rtk_fgm_presence_v13') || localStorage.getItem('cabine_rtk_fgm_presence_v12') || localStorage.getItem('cabine_rtk_fgm_presence_v11') || localStorage.getItem('cabine_rtk_fgm_presence_v10');
           if (!raw) return JSON.parse(JSON.stringify(defaultDB));
           const p = JSON.parse(raw);
           const emps = Array.isArray(p.employees) && p.employees.length ? p.employees : defaultDB.employees;
@@ -238,7 +315,9 @@
             org: p.org || 'CABINE RTK FGM',
             fxRate: Number(p.fxRate) > 0 ? Number(p.fxRate) : 2280,
             employees: emps,
-            records: p.records && typeof p.records === 'object' ? p.records : {}
+            records: p.records && typeof p.records === 'object' ? p.records : {},
+            teamLosses: p.teamLosses && typeof p.teamLosses === 'object' ? p.teamLosses : {},
+            savedSheets: p.savedSheets && typeof p.savedSheets === 'object' ? p.savedSheets : {}
           };
         } catch {
           return JSON.parse(JSON.stringify(defaultDB));
@@ -250,33 +329,123 @@
       let viewMonth = Number(selectedDate.slice(5, 7));
       let sheetEmployee = db.employees[0] || 'Carole';
       let isEditingSheet = false;
+      let isLossPickerOpen = false;
 
+      const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
       const num = (v) => {
         const n = parseFloat(String(v).replace(',', '.'));
         return Number.isFinite(n) && n >= 0 ? n : 0;
       };
-      const clampRatio = (v) => Math.min(1, Math.max(0, Math.round(num(v) * 100) / 100));
-      const fmtDays = (n) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      const clampRatio = (v) => Math.min(1, Math.max(0, round2(num(v))));
+      const fmtDays = (n) => round2(n).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
       const fmtUSD = (n) => `${(Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
       const fmtCDF = (n) => `${Math.round(Number(n) || 0).toLocaleString('fr-FR')} FC`;
       const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const sheetKey = (year, month, name) => `${year}-${pad(month)}|${name}`;
 
       function toast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(window.__t);
-        window.__t = setTimeout(() => el.classList.add('hidden'), 2200);
+        window.__t = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
-      function save(notify = false) {
+      function persist() {
         try {
           localStorage.setItem(KEY, JSON.stringify(db));
-          document.getElementById('save-badge').textContent = 'Enregistré';
-          if (notify) toast('Fiche enregistrée dans le stock');
         } catch {
           toast('Erreur sauvegarde');
         }
+      }
+
+      function markMonthDirtyForAll(year, month) {
+        const ym = `${year}-${pad(month)}`;
+        for (const name of db.employees) {
+          delete db.savedSheets[`${ym}|${name}`];
+        }
+        document.getElementById('save-badge').textContent = 'Non enregistré';
+      }
+
+      function markSheetDirty(year, month, name) {
+        const k = sheetKey(year, month, name);
+        if (db.savedSheets[k]) {
+          delete db.savedSheets[k];
+          document.getElementById('save-badge').textContent = 'Non enregistré';
+        }
+      }
+
+      function getTeamLoss(date) {
+        const t = db.teamLosses[date];
+        if (!t) return { lossUSD: 0, lossCDF: 0, note: '' };
+        return {
+          lossUSD: num(t.lossUSD),
+          lossCDF: num(t.lossCDF),
+          note: t.note || ''
+        };
+      }
+
+      function setTeamLoss(date, usdVal, cdfVal, noteVal) {
+        const prev = getTeamLoss(date);
+        let u = usdVal !== undefined ? num(usdVal) : prev.lossUSD;
+        let c = cdfVal !== undefined ? num(cdfVal) : prev.lossCDF;
+        if (usdVal !== undefined && cdfVal === undefined) c = u * db.fxRate;
+        if (cdfVal !== undefined && usdVal === undefined) u = c / Math.max(1, db.fxRate);
+        const note = noteVal !== undefined ? noteVal : prev.note;
+
+        if (u <= 0.001 && c <= 0.001 && !note.trim()) {
+          delete db.teamLosses[date];
+        } else {
+          db.teamLosses[date] = { lossUSD: u, lossCDF: c, note };
+        }
+        const [y, m] = date.split('-').map(Number);
+        markMonthDirtyForAll(y, m);
+        persist();
+      }
+
+      function saveSheetSnapshot(year, month, name, notify = true) {
+        const data = getEmployeeMonthData(year, month, name);
+        const k = sheetKey(year, month, name);
+        db.savedSheets[k] = {
+          savedAt: new Date().toISOString(),
+          snapshot: {
+            daysInMonth: data.daysInMonth,
+            presentDays: data.presentDays,
+            absentDays: data.absentDays,
+            partialPresentSum: data.partialPresentSum,
+            unjustifiedCount: data.unjustifiedCount,
+            sundayPresent: data.sundayPresent,
+            sundayAbsent: data.sundayAbsent,
+            persoUSD: data.persoUSD,
+            persoCDF: data.persoCDF,
+            teamUSD: data.teamUSD,
+            teamCDF: data.teamCDF,
+            totalUSD: data.totalUSD,
+            totalCDF: data.totalCDF,
+            lossRows: data.lossRows,
+            rows: data.rows,
+            hasNoAbsence: data.hasNoAbsence,
+            congratsMessage: data.congratsMessage,
+            noBonus: data.noBonus,
+            bonusLines: data.bonusLines
+          }
+        };
+        persist();
+        document.getElementById('save-badge').textContent = 'Enregistré';
+        if (notify) toast(`FICHE DE PRÉSENCE de ${name} enregistrée`);
+        return db.savedSheets[k].snapshot;
+      }
+
+      function getSheetForExport(year, month, name) {
+        const k = sheetKey(year, month, name);
+        if (db.savedSheets[k] && db.savedSheets[k].snapshot) {
+          return { data: db.savedSheets[k].snapshot, wasSaved: true };
+        }
+        const ok = confirm(`La FICHE DE PRÉSENCE de ${name} (${year}-${pad(month)}) n'est pas encore enregistrée. Voulez-vous l'enregistrer maintenant avant l'export ?`);
+        if (!ok) return { data: null, wasSaved: false };
+        const snap = saveSheetSnapshot(year, month, name, true);
+        renderSheet();
+        return { data: snap, wasSaved: true };
       }
 
       function deleteSheetMonth(year, month, name) {
@@ -292,9 +461,10 @@
             }
           }
         }
+        delete db.savedSheets[sheetKey(year, month, name)];
         isEditingSheet = false;
-        save(false);
-        toast(removed ? `Fiche de ${name} (${prefix.slice(0, 7)}) supprimée` : 'Aucune fiche à supprimer');
+        persist();
+        toast(removed ? `FICHE DE PRÉSENCE de ${name} (${prefix.slice(0, 7)}) supprimée` : 'Aucune fiche à supprimer');
         renderAll();
         if (!document.getElementById('view-stock').classList.contains('hidden')) {
           renderStock();
@@ -306,7 +476,8 @@
         if (!clean) return;
         if (!db.employees.some((e) => e.toLowerCase() === clean.toLowerCase())) {
           db.employees.push(clean);
-          save(true);
+          persist();
+          toast('Employé ajouté');
           renderAll();
           renderSettings();
         }
@@ -316,7 +487,8 @@
         if (db.employees.length <= 1) { toast('Au moins 1 employé requis'); return; }
         db.employees = db.employees.filter((e) => e !== name);
         if (sheetEmployee === name) sheetEmployee = db.employees[0];
-        save(true);
+        persist();
+        toast('Employé supprimé');
         renderAll();
         renderSettings();
       }
@@ -336,31 +508,70 @@
         };
       }
 
+      function saveDayPointage(date, name, notify = true) {
+        const entry = getEntry(date, name);
+        if (!db.records[date]) db.records[date] = {};
+        db.records[date][name] = { ...entry };
+        const [y, m] = date.split('-').map(Number);
+        markSheetDirty(y, m, name);
+        persist();
+        if (notify) {
+          const team = getTeamLoss(date);
+          const hasLoss = entry.lossUSD > 0.001 || entry.lossCDF > 0.001 || team.lossUSD > 0.001 || team.lossCDF > 0.001;
+          toast(hasLoss
+            ? `Pointage & perte du ${date} enregistrés pour ${name}`
+            : `Pointage du ${date} enregistré pour ${name}`);
+        }
+        renderAll();
+      }
+
       function setRatio(date, name, ratio) {
         if (!db.records[date]) db.records[date] = {};
         const prev = getEntry(date, name);
         db.records[date][name] = { ...prev, ratio: clampRatio(ratio) };
-        save(false);
+        const [y, m] = date.split('-').map(Number);
+        markSheetDirty(y, m, name);
+        persist();
         renderAll();
       }
 
       function setScope(date, name, scope) {
-        if (!db.records[date]) db.records[date] = {};
         const prev = getEntry(date, name);
-        db.records[date][name] = { ...prev, scope: scope === 'equipe' ? 'equipe' : 'personnel' };
-        save(false);
+        const nextScope = scope === 'equipe' ? 'equipe' : 'personnel';
+        if (nextScope === 'equipe') {
+          if (prev.lossUSD > 0.001 || prev.lossCDF > 0.001) {
+            setTeamLoss(date, prev.lossUSD, prev.lossCDF, prev.note);
+          }
+          if (!db.records[date]) db.records[date] = {};
+          db.records[date][name] = { ...prev, scope: 'equipe', lossUSD: 0, lossCDF: 0 };
+        } else {
+          if (!db.records[date]) db.records[date] = {};
+          db.records[date][name] = { ...prev, scope: 'personnel' };
+        }
+        const [y, m] = date.split('-').map(Number);
+        markSheetDirty(y, m, name);
+        persist();
         renderAll();
       }
 
       function setLoss(date, name, usdVal, cdfVal) {
-        if (!db.records[date]) db.records[date] = {};
         const prev = getEntry(date, name);
         let u = prev.lossUSD;
         let c = prev.lossCDF;
         if (usdVal !== undefined) { u = num(usdVal); c = u * db.fxRate; }
         else if (cdfVal !== undefined) { c = num(cdfVal); u = c / Math.max(1, db.fxRate); }
-        db.records[date][name] = { ...prev, lossUSD: u, lossCDF: c };
-        save(false);
+
+        if (prev.scope === 'equipe') {
+          setTeamLoss(date, u, c, prev.note);
+          if (!db.records[date]) db.records[date] = {};
+          db.records[date][name] = { ...prev, lossUSD: 0, lossCDF: 0 };
+        } else {
+          if (!db.records[date]) db.records[date] = {};
+          db.records[date][name] = { ...prev, lossUSD: u, lossCDF: c };
+        }
+        const [y, m] = date.split('-').map(Number);
+        markSheetDirty(y, m, name);
+        persist();
         renderAll();
       }
 
@@ -368,7 +579,9 @@
         if (!db.records[date]) db.records[date] = {};
         const prev = getEntry(date, name);
         db.records[date][name] = { ...prev, note };
-        save(false);
+        const [y, m] = date.split('-').map(Number);
+        markSheetDirty(y, m, name);
+        persist();
         renderSheet();
       }
 
@@ -377,50 +590,112 @@
         return new Date(y, (m || 1) - 1, d || 1).getDay() === 0;
       }
 
+      function getMention(ratio) {
+        if (ratio <= 0.001) return 'Absence';
+        if (ratio >= 0.999) return 'Présence';
+        return `Présence (${fmtDays(ratio)} j)`;
+      }
+
       function getEmployeeMonthData(year, month, name) {
         const daysInMonth = new Date(year, month, 0).getDate();
         const prefix = `${year}-${pad(month)}-`;
-        const dates = Object.keys(db.records).filter((d) => d.startsWith(prefix)).sort();
+        const allDates = [...new Set([
+          ...Object.keys(db.records).filter((d) => d.startsWith(prefix)),
+          ...Object.keys(db.teamLosses).filter((d) => d.startsWith(prefix))
+        ])].sort();
+
         const rows = [];
-        let fullAbsentCount = 0, unjustifiedCount = 0, halfPresentSum = 0, persoUSD = 0, persoCDF = 0, teamUSD = 0, teamCDF = 0;
+        const lossRows = [];
+
+        let totalPresentDays = 0;
+        let totalAbsentDays = 0;
+        let partialPresentSum = 0;
+        let unjustifiedCount = 0;
+        let persoUSD = 0, persoCDF = 0, teamUSD = 0, teamCDF = 0;
         let sundayAbsent = 0, sundayPresent = 0;
 
         for (let day = 1; day <= daysInMonth; day++) {
           const iso = toISO(year, month, day);
           const e = getEntry(iso, name);
-          const isFullAbsent = e.ratio <= 0.001;
+          const absentVal = round2(1 - e.ratio);
+          totalPresentDays = round2(totalPresentDays + e.ratio);
+          totalAbsentDays = round2(totalAbsentDays + absentVal);
+
           if (isSunday(iso)) {
-            if (isFullAbsent) sundayAbsent += 1;
+            if (e.ratio <= 0.001) sundayAbsent += 1;
             else sundayPresent += 1;
           }
         }
 
-        for (const d of dates) {
+        for (const d of allDates) {
           const e = getEntry(d, name);
+          const t = getTeamLoss(d);
           const isFullAbsent = e.ratio <= 0.001;
-          const isHalf = e.ratio > 0.001 && e.ratio < 0.999;
-          const absentVal = isFullAbsent ? 1 : 0;
-          if (isFullAbsent || isHalf || e.lossUSD > 0.001 || e.lossCDF > 0.001 || e.note) {
-            const status = isFullAbsent ? 'Absent (1 j)' : isHalf ? `Demi-jour (${fmtDays(e.ratio)})` : 'Présent';
+          const isPartial = e.ratio > 0.001 && e.ratio < 0.999;
+          const hasPersoLoss = e.lossUSD > 0.001 || e.lossCDF > 0.001;
+          const hasTeamLoss = t.lossUSD > 0.001 || t.lossCDF > 0.001;
+          const presentVal = e.ratio;
+          const absentVal = round2(1 - e.ratio);
+
+          if (isFullAbsent || isPartial || hasPersoLoss || hasTeamLoss || e.note) {
+            const mention = getMention(e.ratio);
             const justified = e.note.trim().length > 0;
-            rows.push({ date: d, status, ratio: e.ratio, scope: e.scope, absentVal, lossUSD: e.lossUSD, lossCDF: e.lossCDF, note: e.note, justified });
-            if (isFullAbsent) {
-              fullAbsentCount += 1;
-              if (!justified) unjustifiedCount += 1;
+            const rowLossUSD = e.lossUSD + t.lossUSD;
+            const rowLossCDF = e.lossCDF + t.lossCDF;
+            const typeLabel = hasTeamLoss && hasPersoLoss ? 'Perso + Équipe' : hasTeamLoss ? 'Équipe' : 'Personnel';
+            const combinedNote = [e.note, t.note].filter(Boolean).join(' • ');
+
+            rows.push({
+              date: d,
+              typeLabel,
+              scope: hasTeamLoss ? 'equipe' : 'personnel',
+              mention,
+              presentVal,
+              absentVal,
+              lossUSD: rowLossUSD,
+              lossCDF: rowLossCDF,
+              note: combinedNote,
+              justified
+            });
+
+            if (hasPersoLoss) {
+              lossRows.push({
+                date: d,
+                scope: 'personnel',
+                typeLabel: 'Personnel',
+                lossUSD: e.lossUSD,
+                lossCDF: e.lossCDF,
+                note: e.note || '-'
+              });
             }
-            if (isHalf) {
-              halfPresentSum = Math.round((halfPresentSum + e.ratio) * 100) / 100;
+            if (hasTeamLoss) {
+              lossRows.push({
+                date: d,
+                scope: 'equipe',
+                typeLabel: 'Équipe (tous)',
+                lossUSD: t.lossUSD,
+                lossCDF: t.lossCDF,
+                note: t.note || '-'
+              });
             }
-            if (e.scope === 'equipe') { teamUSD += e.lossUSD; teamCDF += e.lossCDF; }
-            else { persoUSD += e.lossUSD; persoCDF += e.lossCDF; }
+
+            if (absentVal > 0.001 && !justified) {
+              unjustifiedCount = round2(unjustifiedCount + absentVal);
+            }
+            if (isPartial) {
+              partialPresentSum = round2(partialPresentSum + e.ratio);
+            }
+            persoUSD += e.lossUSD;
+            persoCDF += e.lossCDF;
+            teamUSD += t.lossUSD;
+            teamCDF += t.lossCDF;
           }
         }
 
-        const presentDays = Math.max(0, daysInMonth - fullAbsentCount);
         const totalUSD = persoUSD + teamUSD;
         const totalCDF = persoCDF + teamCDF;
         const hasLoss = totalUSD > 0.001 || totalCDF > 0.001;
-        const hasNoAbsence = fullAbsentCount === 0;
+        const hasNoAbsence = totalAbsentDays <= 0.001;
         const noBonus = unjustifiedCount >= 2 || hasLoss;
 
         const congratsMessage = hasNoAbsence
@@ -429,16 +704,52 @@
 
         const bonusLines = noBonus ? [
           "Vous n'aurez aucun bonus ce mois-ci.",
-          `Absences non justifiées : ${unjustifiedCount} (≥ 2 annule le bonus) • Total absences : ${fullAbsentCount} j.`,
-          `Pertes du mois : ${fmtUSD(totalUSD)} / ${fmtCDF(totalCDF)} (1 perte annule le bonus).`
+          `Absences non justifiées : ${fmtDays(unjustifiedCount)} j (≥ 2 annule le bonus) • Total absences : ${fmtDays(totalAbsentDays)} j.`,
+          `Perte totale du mois : ${fmtUSD(totalUSD)} / ${fmtCDF(totalCDF)} (1 perte annule le bonus).`
         ] : [];
 
         return {
-          daysInMonth, presentDays, halfPresentSum, rows, fullAbsentCount, unjustifiedCount,
+          daysInMonth,
+          presentDays: totalPresentDays,
+          absentDays: totalAbsentDays,
+          partialPresentSum,
+          rows,
+          lossRows,
+          unjustifiedCount,
           persoUSD, persoCDF, teamUSD, teamCDF, totalUSD, totalCDF,
-          sundayAbsent, sundayPresent, hasLoss, hasNoAbsence, congratsMessage, noBonus, bonusLines,
-          bonusMessage: bonusLines.join(' ')
+          sundayAbsent, sundayPresent,
+          hasLoss, hasNoAbsence, congratsMessage, noBonus, bonusLines
         };
+      }
+
+      function updateLossPickerPreview() {
+        const dateVal = document.getElementById('loss-picker-date').value || selectedDate;
+        const scopeVal = document.getElementById('loss-picker-scope').value;
+        const usdInput = num(document.getElementById('loss-picker-usd').value);
+        const cdfInput = num(document.getElementById('loss-picker-cdf').value);
+        const preview = document.getElementById('loss-picker-preview');
+        if (!preview) return;
+
+        const [y, m] = dateVal.split('-').map(Number);
+        const targetYear = y || viewYear;
+        const targetMonth = m || viewMonth;
+        const monthData = getEmployeeMonthData(targetYear, targetMonth, sheetEmployee);
+
+        let deltaUSD = 0;
+        let deltaCDF = 0;
+        if (scopeVal === 'equipe') {
+          const prevTeam = getTeamLoss(dateVal);
+          deltaUSD = usdInput - prevTeam.lossUSD;
+          deltaCDF = cdfInput - prevTeam.lossCDF;
+        } else {
+          const prevEntry = getEntry(dateVal, sheetEmployee);
+          deltaUSD = usdInput - prevEntry.lossUSD;
+          deltaCDF = cdfInput - prevEntry.lossCDF;
+        }
+
+        const nextUSD = Math.max(0, monthData.totalUSD + deltaUSD);
+        const nextCDF = Math.max(0, monthData.totalCDF + deltaCDF);
+        preview.textContent = `Total estimé (${targetYear}-${pad(targetMonth)}) : ${fmtUSD(nextUSD)} / ${fmtCDF(nextCDF)}`;
       }
 
       function renderEmployeeSelect() {
@@ -459,7 +770,7 @@
         for (let day = 1; day <= daysInMonth; day++) {
           const iso = toISO(viewYear, viewMonth, day);
           const isSel = iso === selectedDate;
-          const hasAbsence = db.employees.some((n) => getEntry(iso, n).ratio <= 0.001);
+          const hasAbsence = db.employees.some((n) => getEntry(iso, n).ratio < 0.999);
           cells.push(`
             <button type="button" data-iso="${iso}" class="cal-day h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center ${
               isSel ? 'bg-teal-700 text-white border-teal-800' : hasAbsence ? 'bg-red-50 text-red-700 border-red-200' : 'bg-slate-50 text-slate-800 border-slate-200'
@@ -476,42 +787,52 @@
       function renderDayPointage() {
         document.getElementById('selected-date-label').textContent = selectedDate;
         const box = document.getElementById('day-employees');
-        const opts = HALF_OPTIONS.map((v) => `<option value="${v}">${v} j</option>`).join('');
+        const opts = PARTIAL_OPTIONS.map((v) => `<option value="${v}">Présence ${v} j</option>`).join('');
+        const team = getTeamLoss(selectedDate);
 
         box.innerHTML = db.employees.map((name) => {
           const e = getEntry(selectedDate, name);
-          const isHalf = e.ratio > 0.001 && e.ratio < 0.999;
+          const isPartial = e.ratio > 0.001 && e.ratio < 0.999;
+          const shownUSD = e.scope === 'equipe' ? team.lossUSD : e.lossUSD;
+          const shownCDF = e.scope === 'equipe' ? team.lossCDF : e.lossCDF;
+          const hasLoss = shownUSD > 0.001 || shownCDF > 0.001;
           return `
             <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/50">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h4 class="font-bold text-slate-900">${esc(name)}</h4>
-                  <p class="text-[11px] text-slate-500 tabular-nums">${e.ratio <= 0.001 ? 'Absent (1 j)' : isHalf ? `Demi-jour (${fmtDays(e.ratio)} j)` : 'Présent'}</p>
+                  <p class="text-[11px] text-slate-500 tabular-nums">${getMention(e.ratio)} • Absence : ${fmtDays(1 - e.ratio)} j</p>
                 </div>
                 <select data-scope="${esc(name)}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold">
                   <option value="personnel" ${e.scope === 'personnel' ? 'selected' : ''}>Personnel</option>
-                  <option value="equipe" ${e.scope === 'equipe' ? 'selected' : ''}>Équipe</option>
+                  <option value="equipe" ${e.scope === 'equipe' ? 'selected' : ''}>Équipe (tous)</option>
                 </select>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-n="${esc(name)}" data-r="1" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio >= 0.999 ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200'}">Présent</button>
-                <button type="button" data-n="${esc(name)}" data-r="0" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio <= 0.001 ? 'bg-red-600 text-white border-red-700' : 'bg-white text-slate-700 border-slate-200'}">Absent</button>
-                <select data-half="${esc(name)}" class="px-2 py-1.5 rounded-xl border ${isHalf ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'} text-xs font-bold tabular-nums">
-                  <option value="">Demi-jour (0.2-0.9)</option>
+                <button type="button" data-n="${esc(name)}" data-r="1" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio >= 0.999 ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-700 border-slate-200'}">Présence</button>
+                <button type="button" data-n="${esc(name)}" data-r="0" class="r-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${e.ratio <= 0.001 ? 'bg-red-600 text-white border-red-700' : 'bg-white text-slate-700 border-slate-200'}">Absence</button>
+                <select data-half="${esc(name)}" class="px-2 py-1.5 rounded-xl border ${isPartial ? 'border-amber-500 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'} text-xs font-bold tabular-nums">
+                  <option value="">Présence partielle (0.2-0.9)</option>
                   ${opts.replace(`value="${e.ratio}"`, `value="${e.ratio}" selected`)}
                 </select>
               </div>
               <div class="grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <label class="text-[10px] text-slate-500 font-semibold">Perte USD</label>
-                  <input type="number" step="0.01" min="0" value="${e.lossUSD.toFixed(2)}" data-usd="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-red-600" />
+                  <input type="number" step="0.01" min="0" value="${shownUSD.toFixed(2)}" data-usd="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-red-600" />
                 </div>
                 <div>
                   <label class="text-[10px] text-slate-500 font-semibold">Perte FC</label>
-                  <input type="number" step="1" min="0" value="${Math.round(e.lossCDF)}" data-cdf="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-amber-700" />
+                  <input type="number" step="1" min="0" value="${Math.round(shownCDF)}" data-cdf="${esc(name)}" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white tabular-nums font-semibold text-amber-700" />
                 </div>
               </div>
-              <input type="text" value="${esc(e.note)}" data-note="${esc(name)}" placeholder="Motif (vide = absence non justifiée)..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+              <input type="text" value="${esc(e.scope === 'equipe' ? (team.note || e.note) : e.note)}" data-note="${esc(name)}" placeholder="Motif (vide = absence non justifiée)..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-[11px] font-semibold ${hasLoss ? 'text-red-700' : 'text-slate-500'}">${hasLoss ? 'Perte détectée ce jour' : 'Aucune perte ce jour'}</span>
+                <button type="button" data-save-day="${esc(name)}" class="px-3 py-1.5 rounded-xl ${hasLoss ? 'bg-red-600 text-white' : 'bg-teal-700 text-white'} text-xs font-bold active:scale-95">
+                  ${hasLoss ? 'Enregistrer la perte du jour' : 'Enregistrer le jour'}
+                </button>
+              </div>
             </div>
           `;
         }).join('');
@@ -522,12 +843,38 @@
         box.querySelectorAll('[data-usd]').forEach((i) => i.addEventListener('change', () => setLoss(selectedDate, i.dataset.usd, i.value, undefined)));
         box.querySelectorAll('[data-cdf]').forEach((i) => i.addEventListener('change', () => setLoss(selectedDate, i.dataset.cdf, undefined, i.value)));
         box.querySelectorAll('[data-note]').forEach((i) => i.addEventListener('change', () => setNote(selectedDate, i.dataset.note, i.value)));
+        box.querySelectorAll('[data-save-day]').forEach((b) => b.addEventListener('click', () => saveDayPointage(selectedDate, b.dataset.saveDay, true)));
       }
 
       function renderSheet() {
         const data = getEmployeeMonthData(viewYear, viewMonth, sheetEmployee);
+        const isSaved = Boolean(db.savedSheets[sheetKey(viewYear, viewMonth, sheetEmployee)]);
+
         document.getElementById('sheet-emp-name').textContent = sheetEmployee;
         document.getElementById('sig-employee').textContent = sheetEmployee;
+        document.getElementById('save-badge').textContent = isSaved ? 'Enregistré' : 'Non enregistré';
+
+        const panel = document.getElementById('loss-picker-panel');
+        panel.classList.toggle('hidden', !isLossPickerOpen);
+        document.getElementById('btn-toggle-loss-box').textContent = isLossPickerOpen ? 'Fermer' : '+ Perte à une date';
+
+        const pickerDate = document.getElementById('loss-picker-date');
+        if (pickerDate && !pickerDate.value) {
+          pickerDate.value = selectedDate;
+        }
+        const activeDate = pickerDate.value || selectedDate;
+        const scopeSel = document.getElementById('loss-picker-scope');
+        const activeLoss = scopeSel.value === 'equipe' ? getTeamLoss(activeDate) : getEntry(activeDate, sheetEmployee);
+        document.getElementById('loss-picker-usd').value = activeLoss.lossUSD ? activeLoss.lossUSD.toFixed(2) : '';
+        document.getElementById('loss-picker-cdf').value = activeLoss.lossCDF ? String(Math.round(activeLoss.lossCDF)) : '';
+        document.getElementById('loss-picker-note').value = activeLoss.note || '';
+        updateLossPickerPreview();
+
+        const statusEl = document.getElementById('loss-save-status');
+        statusEl.textContent = isSaved ? 'Fiche enregistrée (prête PDF / WhatsApp)' : 'Enregistrez la fiche avant export';
+        statusEl.className = isSaved
+          ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700'
+          : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white border border-red-200 text-red-700';
 
         const editBtn = document.getElementById('sheet-btn-edit');
         if (editBtn) {
@@ -538,18 +885,37 @@
         }
 
         document.getElementById('sheet-ratio-summary').textContent =
-          `${data.daysInMonth}/${data.fullAbsentCount} • Jours présents : ${data.presentDays}`;
-        document.getElementById('sheet-half-sum').textContent = `${fmtDays(data.halfPresentSum)} j`;
-        document.getElementById('sheet-days').textContent = `${data.fullAbsentCount} j`;
-        document.getElementById('sheet-unjustified').textContent = String(data.unjustifiedCount);
+          `${data.daysInMonth}/${fmtDays(data.absentDays)} • Présence cumulée : ${fmtDays(data.presentDays)} j`;
+        document.getElementById('sheet-half-sum').textContent = `${fmtDays(data.partialPresentSum)} j`;
+        document.getElementById('sheet-days').textContent = `${fmtDays(data.absentDays)} j`;
+        document.getElementById('sheet-unjustified').textContent = fmtDays(data.unjustifiedCount);
         document.getElementById('sheet-sunday-stats').textContent =
           `${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A`;
+
         document.getElementById('sum-perso-usd').textContent = fmtUSD(data.persoUSD);
         document.getElementById('sum-perso-cdf').textContent = fmtCDF(data.persoCDF);
         document.getElementById('sum-team-usd').textContent = fmtUSD(data.teamUSD);
         document.getElementById('sum-team-cdf').textContent = fmtCDF(data.teamCDF);
         document.getElementById('sum-total-usd').textContent = fmtUSD(data.totalUSD);
         document.getElementById('sum-total-cdf').textContent = fmtCDF(data.totalCDF);
+
+        document.getElementById('loss-total-usd').textContent = fmtUSD(data.totalUSD);
+        document.getElementById('loss-total-cdf').textContent = fmtCDF(data.totalCDF);
+
+        const lossTbody = document.getElementById('loss-tbody');
+        if (!data.lossRows.length) {
+          lossTbody.innerHTML = '<tr><td colspan="5" class="py-3 px-2.5 text-center text-slate-400">Aucune perte enregistrée ce mois-ci.</td></tr>';
+        } else {
+          lossTbody.innerHTML = data.lossRows.map((lr) => `
+            <tr class="border-b border-red-100">
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${lr.date}</td>
+              <td class="py-1.5 px-2.5">${lr.typeLabel}</td>
+              <td class="py-1.5 px-2.5 text-right font-semibold text-red-600">${fmtUSD(lr.lossUSD)}</td>
+              <td class="py-1.5 px-2.5 text-right font-semibold text-amber-700">${fmtCDF(lr.lossCDF)}</td>
+              <td class="py-1.5 px-2.5 text-slate-600">${esc(lr.note)}</td>
+            </tr>
+          `).join('');
+        }
 
         const congratsEl = document.getElementById('congrats-alert');
         if (data.hasNoAbsence) {
@@ -571,7 +937,7 @@
 
         const tbody = document.getElementById('sheet-tbody');
         if (!data.rows.length) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Aucune absence ou perte enregistrée ce mois-ci.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Aucune absence, présence partielle ou perte enregistrée ce mois-ci.</td></tr>';
           return;
         }
         tbody.innerHTML = data.rows.map((r) => {
@@ -579,12 +945,13 @@
             return `
               <tr class="border-b border-slate-100">
                 <td class="py-2 px-2 whitespace-nowrap">${r.date}</td>
-                <td class="py-2 px-2">${r.scope === 'equipe' ? 'Équipe' : 'Personnel'}</td>
-                <td class="py-2 px-2">${r.status}</td>
-                <td class="py-2 px-2 text-right">${r.absentVal}</td>
+                <td class="py-2 px-2">${r.typeLabel}</td>
+                <td class="py-2 px-2">${r.mention}</td>
+                <td class="py-2 px-2 text-right font-semibold text-emerald-700">${fmtDays(r.presentVal)}</td>
+                <td class="py-2 px-2 text-right font-semibold text-red-700">${fmtDays(r.absentVal)}</td>
                 <td class="py-2 px-2 text-right font-semibold text-red-600">${fmtUSD(r.lossUSD)}</td>
                 <td class="py-2 px-2 text-right font-semibold text-amber-700">${fmtCDF(r.lossCDF)}</td>
-                <td class="py-2 px-2 text-slate-600">${esc(r.note || 'Non justifiée')}</td>
+                <td class="py-2 px-2 text-slate-600">${esc(r.note || (r.absentVal > 0.001 ? 'Non justifiée' : '-'))}</td>
               </tr>
             `;
           }
@@ -599,12 +966,13 @@
               </td>
               <td class="py-2 px-2">
                 <select data-row-ratio="${r.date}" class="px-2 py-1 rounded border border-slate-300 bg-white text-xs">
-                  <option value="1" ${r.ratio >= 0.999 ? 'selected' : ''}>Présent</option>
-                  <option value="0" ${r.ratio <= 0.001 ? 'selected' : ''}>Absent (1 j)</option>
-                  ${HALF_OPTIONS.map((v) => `<option value="${v}" ${Math.abs(r.ratio - v) < 0.001 ? 'selected' : ''}>Demi-jour (${v})</option>`).join('')}
+                  <option value="1" ${r.ratio >= 0.999 ? 'selected' : ''}>Présence (1 j)</option>
+                  <option value="0" ${r.ratio <= 0.001 ? 'selected' : ''}>Absence (1 j)</option>
+                  ${PARTIAL_OPTIONS.map((v) => `<option value="${v}" ${Math.abs(r.ratio - v) < 0.001 ? 'selected' : ''}>Présence (${v} j)</option>`).join('')}
                 </select>
               </td>
-              <td class="py-2 px-2 text-right">${r.absentVal}</td>
+              <td class="py-2 px-2 text-right">${fmtDays(r.presentVal)}</td>
+              <td class="py-2 px-2 text-right">${fmtDays(r.absentVal)}</td>
               <td class="py-2 px-2 text-right">
                 <input type="number" step="0.01" min="0" value="${r.lossUSD.toFixed(2)}" data-row-usd="${r.date}" class="w-20 px-1.5 py-1 rounded border border-slate-300 bg-white text-right text-xs font-semibold text-red-600" />
               </td>
@@ -622,31 +990,62 @@
           tbody.querySelectorAll('[data-row-scope]').forEach((s) => s.addEventListener('change', () => setScope(s.dataset.rowScope, sheetEmployee, s.value)));
           tbody.querySelectorAll('[data-row-ratio]').forEach((s) => s.addEventListener('change', () => setRatio(s.dataset.rowRatio, sheetEmployee, s.value)));
           tbody.querySelectorAll('[data-row-usd]').forEach((i) => i.addEventListener('change', () => setLoss(i.dataset.rowUsd, sheetEmployee, i.value, undefined)));
-          tbody.querySelectorAll('[data-row-cdf]').forEach((i) => i.addEventListener('change', () => setLoss(i.dataset.rowUsd || i.dataset.rowCdf, sheetEmployee, undefined, i.value)));
+          tbody.querySelectorAll('[data-row-cdf]').forEach((i) => i.addEventListener('change', () => setLoss(i.dataset.rowCdf, sheetEmployee, undefined, i.value)));
           tbody.querySelectorAll('[data-row-note]').forEach((i) => i.addEventListener('change', () => setNote(i.dataset.rowNote, sheetEmployee, i.value)));
         }
       }
 
       function buildPDF(year, month, name, download = true) {
-        const data = getEmployeeMonthData(year, month, name);
+        const { data, wasSaved } = getSheetForExport(year, month, name);
+        if (!data || !wasSaved) return null;
+
         if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return data; }
         const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-        doc.setFontSize(12);
-        doc.text(db.org || 'CABINE RTK FGM', 40, 32);
+        doc.setFontSize(11);
+        doc.text(`${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE`, 40, 32);
         doc.setFontSize(16);
         doc.text(name, 40, 54);
-        doc.setFontSize(10);
-        doc.text(`${data.daysInMonth}/${data.fullAbsentCount}   |   Jours presents : ${data.presentDays}   |   Demi-j cumules : ${fmtDays(data.halfPresentSum)} j   |   Absences : ${data.fullAbsentCount} j`, 40, 72);
+        doc.setFontSize(9.5);
+        doc.text(`${data.daysInMonth}/${fmtDays(data.absentDays)}   |   Presence cumulee : ${fmtDays(data.presentDays)} j   |   Partielles : ${fmtDays(data.partialPresentSum)} j   |   Absences : ${fmtDays(data.absentDays)} j`, 40, 72);
         doc.text(`${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A   |   Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC   |   Equipe : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC`, 40, 88);
+
+        const sumPresent = round2(data.rows.reduce((a, r) => a + r.presentVal, 0));
+        const sumAbsent = round2(data.rows.reduce((a, r) => a + r.absentVal, 0));
 
         doc.autoTable({
           startY: 104,
-          head: [['Date', 'Type', 'Statut', 'Absence (j)', 'Perte USD', 'Perte FC', 'Motif']],
-          body: data.rows.map((r) => [r.date, r.scope === 'equipe' ? 'Equipe' : 'Personnel', r.status, String(r.absentVal), `${r.lossUSD.toFixed(2)} $`, `${Math.round(r.lossCDF)} FC`, r.note || 'Non justifiee']),
-          foot: [['TOTAL', '', '', String(data.fullAbsentCount), `${data.totalUSD.toFixed(2)} $`, `${Math.round(data.totalCDF)} FC`, '']]
+          head: [['Date', 'Type', 'Mention', 'Presence (j)', 'Absence (j)', 'Perte USD', 'Perte FC', 'Motif']],
+          body: data.rows.map((r) => [
+            r.date,
+            r.typeLabel,
+            r.mention,
+            fmtDays(r.presentVal),
+            fmtDays(r.absentVal),
+            `${r.lossUSD.toFixed(2)} $`,
+            `${Math.round(r.lossCDF)} FC`,
+            r.note || (r.absentVal > 0.001 ? 'Non justifiee' : '-')
+          ]),
+          foot: [['TOTAL', '', '', fmtDays(sumPresent), fmtDays(sumAbsent), `${data.totalUSD.toFixed(2)} $`, `${Math.round(data.totalCDF)} FC`, '']]
         });
 
-        let yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 28 : 500;
+        let yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 20 : 420;
+        doc.setFontSize(11);
+        doc.setTextColor(153, 27, 27);
+        doc.text('Recapitulatif des pertes du mois', 40, yEnd);
+        doc.setTextColor(0, 0, 0);
+
+        const lossBody = data.lossRows.length
+          ? data.lossRows.map((lr) => [lr.date, lr.typeLabel, `${lr.lossUSD.toFixed(2)} $`, `${Math.round(lr.lossCDF)} FC`, lr.note])
+          : [['-', '-', '0.00 $', '0 FC', 'Aucune perte enregistree']];
+
+        doc.autoTable({
+          startY: yEnd + 8,
+          head: [['Date', 'Type', 'Perte USD', 'Perte FC', 'Motif']],
+          body: lossBody,
+          foot: [['Perte totale du mois', '', `${data.totalUSD.toFixed(2)} $`, `${Math.round(data.totalCDF)} FC`, '']]
+        });
+
+        yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 24 : 560;
         if (data.hasNoAbsence) {
           doc.setTextColor(4, 120, 87);
           const wrappedCongrats = doc.splitTextToSize(`Felicitations ${name} ! Aucune absence enregistree ce mois-ci.`, 515);
@@ -667,20 +1066,27 @@
         doc.text('Signature du patron : Ryckiel', 40, yEnd);
         doc.text(`Signature de l'employe : ${name}`, 320, yEnd);
 
-        if (download) doc.save(`fiche-${name.toLowerCase()}-${year}-${pad(month)}.pdf`);
+        if (download) doc.save(`fiche-presence-${name.toLowerCase()}-${year}-${pad(month)}.pdf`);
         return data;
       }
 
       function sendWhatsApp(year, month, name) {
         const data = buildPDF(year, month, name, true);
+        if (!data) return;
+
+        const lossLines = data.lossRows.length
+          ? data.lossRows.map((lr) => `• ${lr.date} (${lr.typeLabel}) : ${lr.lossUSD.toFixed(2)} $ / ${Math.round(lr.lossCDF)} FC — ${lr.note}`).join('\n')
+          : '• Aucune perte enregistrée ce mois-ci.';
+
         const msg = encodeURIComponent(
-          `${db.org || 'CABINE RTK FGM'} — Fiche (${year}-${pad(month)}) - ${name}\n` +
-          `${data.daysInMonth}/${data.fullAbsentCount} • Jours présents : ${data.presentDays} • Demi-j : ${fmtDays(data.halfPresentSum)} j\n` +
-          `Absences : ${data.fullAbsentCount} j (${data.unjustifiedCount} non justifiée(s))\n` +
+          `${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE (${year}-${pad(month)}) - ${name}\n` +
+          `${data.daysInMonth}/${fmtDays(data.absentDays)} • Présence cumulée : ${fmtDays(data.presentDays)} j • Partielles : ${fmtDays(data.partialPresentSum)} j\n` +
+          `Absences : ${fmtDays(data.absentDays)} j (${fmtDays(data.unjustifiedCount)} non justifiée(s))\n` +
           `${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A\n` +
-          `Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC\n` +
-          `Équipe : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC\n` +
-          `TOTAL : ${data.totalUSD.toFixed(2)} $ / ${Math.round(data.totalCDF)} FC\n` +
+          `--- Récapitulatif des pertes du mois ---\n` +
+          `${lossLines}\n` +
+          `Perte totale du mois : ${data.totalUSD.toFixed(2)} $ / ${Math.round(data.totalCDF)} FC\n` +
+          `Personnel : ${data.persoUSD.toFixed(2)} $ / ${Math.round(data.persoCDF)} FC • Équipe (tous) : ${data.teamUSD.toFixed(2)} $ / ${Math.round(data.teamCDF)} FC\n` +
           (data.hasNoAbsence ? `${data.congratsMessage}\n` : '') +
           (data.noBonus ? `${data.bonusLines.join('\n')}\n` : '') +
           `(PDF téléchargé : joignez le fichier dans WhatsApp)`
@@ -689,7 +1095,10 @@
       }
 
       function renderStock() {
-        const months = [...new Set(Object.keys(db.records).map((d) => d.slice(0, 7)))].sort((a, b) => b.localeCompare(a));
+        const months = [...new Set([
+          ...Object.keys(db.records).map((d) => d.slice(0, 7)),
+          ...Object.keys(db.teamLosses).map((d) => d.slice(0, 7))
+        ])].sort((a, b) => b.localeCompare(a));
         const box = document.getElementById('stock-list');
         const cards = [];
         for (const ym of months) {
@@ -697,11 +1106,12 @@
           for (const name of db.employees) {
             const d = getEmployeeMonthData(y, m, name);
             if (!d.rows.length) continue;
+            const saved = Boolean(db.savedSheets[sheetKey(y, m, name)]);
             cards.push(`
               <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p class="font-bold text-sm text-slate-900">${esc(name)} — ${ym}</p>
-                  <p class="text-xs text-slate-500 tabular-nums">${d.daysInMonth}/${d.fullAbsentCount} • Présents: ${d.presentDays} • Demi-j: ${fmtDays(d.halfPresentSum)} j • ${d.sundayPresent} dim P / ${d.sundayAbsent} dim A • Total: ${fmtUSD(d.totalUSD)} / ${fmtCDF(d.totalCDF)}</p>
+                  <p class="font-bold text-sm text-slate-900">FICHE DE PRÉSENCE — ${esc(name)} (${ym}) <span class="ml-1 text-[11px] px-2 py-0.5 rounded-full ${saved ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${saved ? 'Enregistrée' : 'Non enregistrée'}</span></p>
+                  <p class="text-xs text-slate-500 tabular-nums">${d.daysInMonth}/${fmtDays(d.absentDays)} • Présents: ${fmtDays(d.presentDays)} j • Absents: ${fmtDays(d.absentDays)} j • Perte totale du mois: ${fmtUSD(d.totalUSD)} / ${fmtCDF(d.totalCDF)}</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" data-open="${ym}|${esc(name)}" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Ouvrir</button>
@@ -714,7 +1124,7 @@
             `);
           }
         }
-        box.innerHTML = cards.length ? cards.join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Aucune fiche dans le stock.</div>';
+        box.innerHTML = cards.length ? cards.join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">Aucune FICHE DE PRÉSENCE dans le stock.</div>';
 
         box.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => {
           const [ym, name] = b.dataset.open.split('|');
@@ -731,7 +1141,7 @@
         box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
           const [ym, name] = b.dataset.del.split('|');
           const [y, m] = ym.split('-').map(Number);
-          if (confirm(`Supprimer la fiche de ${name} (${ym}) ?`)) {
+          if (confirm(`Supprimer la FICHE DE PRÉSENCE de ${name} (${ym}) ?`)) {
             deleteSheetMonth(y, m, name);
           }
         }));
@@ -783,10 +1193,73 @@
         if (tab === 'parametres') renderSettings();
       }
 
+      const lossDateEl = document.getElementById('loss-picker-date');
+      const lossUsdEl = document.getElementById('loss-picker-usd');
+      const lossCdfEl = document.getElementById('loss-picker-cdf');
+      const lossScopeEl = document.getElementById('loss-picker-scope');
+      const lossNoteEl = document.getElementById('loss-picker-note');
+
+      document.getElementById('btn-toggle-loss-box').addEventListener('click', () => {
+        isLossPickerOpen = !isLossPickerOpen;
+        renderSheet();
+      });
+
+      function syncPickerFromSource() {
+        const d = lossDateEl.value || selectedDate;
+        const src = lossScopeEl.value === 'equipe' ? getTeamLoss(d) : getEntry(d, sheetEmployee);
+        lossUsdEl.value = src.lossUSD ? src.lossUSD.toFixed(2) : '';
+        lossCdfEl.value = src.lossCDF ? String(Math.round(src.lossCDF)) : '';
+        lossNoteEl.value = src.note || '';
+        updateLossPickerPreview();
+      }
+
+      lossDateEl.addEventListener('change', syncPickerFromSource);
+      lossScopeEl.addEventListener('change', syncPickerFromSource);
+
+      lossUsdEl.addEventListener('input', () => {
+        const u = num(lossUsdEl.value);
+        lossCdfEl.value = u ? String(Math.round(u * db.fxRate)) : '';
+        updateLossPickerPreview();
+      });
+
+      lossCdfEl.addEventListener('input', () => {
+        const c = num(lossCdfEl.value);
+        lossUsdEl.value = c ? (c / Math.max(1, db.fxRate)).toFixed(2) : '';
+        updateLossPickerPreview();
+      });
+
+      document.getElementById('btn-add-loss-date').addEventListener('click', () => {
+        const d = lossDateEl.value || selectedDate;
+        if (!d) { toast('Choisissez une date'); return; }
+        const u = num(lossUsdEl.value);
+        const c = num(lossCdfEl.value) || (u * db.fxRate);
+        const finalUSD = u || (c / Math.max(1, db.fxRate));
+        const scope = lossScopeEl.value === 'equipe' ? 'equipe' : 'personnel';
+        const note = lossNoteEl.value.trim();
+
+        const [y, m] = d.split('-').map(Number);
+        viewYear = y;
+        viewMonth = m;
+        selectedDate = d;
+
+        if (scope === 'equipe') {
+          setTeamLoss(d, finalUSD, c, note);
+          toast(`Perte équipe du ${d} enregistrée pour tous les employés`);
+        } else {
+          if (!db.records[d]) db.records[d] = {};
+          const prev = getEntry(d, sheetEmployee);
+          db.records[d][sheetEmployee] = { ...prev, scope: 'personnel', lossUSD: finalUSD, lossCDF: c, note };
+          markSheetDirty(y, m, sheetEmployee);
+          persist();
+          toast(`Perte personnelle du ${d} enregistrée pour ${sheetEmployee}`);
+        }
+        renderAll();
+      });
+
       document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
       document.getElementById('sheet-employee').addEventListener('change', (e) => { sheetEmployee = e.target.value; isEditingSheet = false; renderSheet(); });
-      document.getElementById('btn-save').addEventListener('click', () => { isEditingSheet = false; save(true); renderSheet(); });
-      document.getElementById('sheet-btn-save').addEventListener('click', () => { isEditingSheet = false; save(true); renderSheet(); });
+      document.getElementById('btn-save').addEventListener('click', () => { isEditingSheet = false; saveSheetSnapshot(viewYear, viewMonth, sheetEmployee, true); renderSheet(); });
+      document.getElementById('sheet-btn-save').addEventListener('click', () => { isEditingSheet = false; saveSheetSnapshot(viewYear, viewMonth, sheetEmployee, true); renderSheet(); });
       document.getElementById('sheet-btn-edit').addEventListener('click', () => {
         isEditingSheet = !isEditingSheet;
         renderSheet();
@@ -794,7 +1267,7 @@
       });
       document.getElementById('sheet-btn-delete').addEventListener('click', () => {
         const ym = `${viewYear}-${pad(viewMonth)}`;
-        if (confirm(`Supprimer la fiche de présence de ${sheetEmployee} pour ${ym} ?`)) {
+        if (confirm(`Supprimer la FICHE DE PRÉSENCE de ${sheetEmployee} pour ${ym} ?`)) {
           deleteSheetMonth(viewYear, viewMonth, sheetEmployee);
         }
       });
@@ -813,12 +1286,12 @@
         inp.value = '';
       });
 
-      document.getElementById('btn-prev-month').addEventListener('click', () => { viewMonth -= 1; if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; } selectedDate = toISO(viewYear, viewMonth, 1); isEditingSheet = false; renderAll(); });
-      document.getElementById('btn-next-month').addEventListener('click', () => { viewMonth += 1; if (viewMonth > 12) { viewMonth = 1; viewYear += 1; } selectedDate = toISO(viewYear, viewMonth, 1); isEditingSheet = false; renderAll(); });
-      document.getElementById('btn-today').addEventListener('click', () => { selectedDate = todayISO(); viewYear = Number(selectedDate.slice(0, 4)); viewMonth = Number(selectedDate.slice(5, 7)); isEditingSheet = false; renderAll(); });
+      document.getElementById('btn-prev-month').addEventListener('click', () => { viewMonth -= 1; if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; } selectedDate = toISO(viewYear, viewMonth, 1); lossDateEl.value = selectedDate; isEditingSheet = false; renderAll(); });
+      document.getElementById('btn-next-month').addEventListener('click', () => { viewMonth += 1; if (viewMonth > 12) { viewMonth = 1; viewYear += 1; } selectedDate = toISO(viewYear, viewMonth, 1); lossDateEl.value = selectedDate; isEditingSheet = false; renderAll(); });
+      document.getElementById('btn-today').addEventListener('click', () => { selectedDate = todayISO(); viewYear = Number(selectedDate.slice(0, 4)); viewMonth = Number(selectedDate.slice(5, 7)); lossDateEl.value = selectedDate; isEditingSheet = false; renderAll(); });
 
-      document.getElementById('cfg-org').addEventListener('change', (e) => { db.org = e.target.value.trim() || 'CABINE RTK FGM'; save(); renderCalendar(); });
-      document.getElementById('cfg-fx').addEventListener('change', (e) => { db.fxRate = Math.max(1, num(e.target.value) || 2280); save(); renderAll(); });
+      document.getElementById('cfg-org').addEventListener('change', (e) => { db.org = e.target.value.trim() || 'CABINE RTK FGM'; persist(); renderCalendar(); });
+      document.getElementById('cfg-fx').addEventListener('change', (e) => { db.fxRate = Math.max(1, num(e.target.value) || 2280); persist(); renderAll(); });
 
       document.getElementById('btn-export-json').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
@@ -840,16 +1313,20 @@
                 org: p.org || 'CABINE RTK FGM',
                 fxRate: Number(p.fxRate) > 0 ? Number(p.fxRate) : 2280,
                 employees: Array.isArray(p.employees) && p.employees.length ? p.employees : db.employees,
-                records: p.records
+                records: p.records,
+                teamLosses: p.teamLosses && typeof p.teamLosses === 'object' ? p.teamLosses : {},
+                savedSheets: p.savedSheets && typeof p.savedSheets === 'object' ? p.savedSheets : {}
               };
-              save(true); renderAll(); renderStock(); renderSettings();
+              persist(); renderAll(); renderStock(); renderSettings();
+              toast('Sauvegarde JSON importée');
             }
           } catch { toast('JSON invalide'); }
         };
         r.readAsText(f);
       });
 
-      save(false);
+      lossDateEl.value = selectedDate;
+      persist();
       renderAll();
     })();
   </script>

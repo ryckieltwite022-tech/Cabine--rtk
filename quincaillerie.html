@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>QUINCAILLERIE RTK-FGM-MODERNE — Caisse SQLite</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sql.js@1.11.0/dist/sql-wasm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
+      #receipt-print-area { position: fixed; left: 0; top: 0; width: 100%; padding: 16px; background: #fff; color: #0f172a; }
+    }
+  </style>
+</head>
+<body class="bg-stone-100 text-slate-900 min-h-screen antialiased">
+  <div id="app" class="min-h-screen flex flex-col">
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-bold flex items-center justify-center text-sm">QR</div>
+          <div>
+            <h1 class="text-base font-semibold leading-tight whitespace-nowrap">QUINCAILLERIE RTK-FGM-MODERNE</h1>
+            <p id="db-status" class="text-xs text-slate-400">Chargement SQLite…</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div id="active-employee-badge" class="bg-slate-800 text-amber-300 border border-slate-700 px-2.5 py-1.5 rounded-lg font-medium">
+            Caissier : <span id="active-employee-name">NARYEL</span>
+          </div>
+          <label class="flex items-center gap-1.5 bg-slate-800/90 px-2.5 py-1.5 rounded-lg border border-slate-700">
+            <span class="text-slate-300">1 USD =</span>
+            <input id="fx-rate-input" type="number" step="10" min="1" class="w-20 bg-slate-950 text-amber-400 font-semibold px-1.5 py-0.5 rounded border border-slate-700 tabular-nums" />
+            <span class="text-slate-300">FC</span>
+          </label>
+          <button id="btn-mode-employee" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold">Mode Employé</button>
+          <button id="btn-mode-boss" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium">Mode Patron</button>
+          <button id="btn-toggle-tools" type="button" aria-expanded="false" class="bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium px-3 py-1.5 rounded-lg border border-slate-700">Outils ▾</button>
+        </div>
+      </div>
+
+      <div id="panel-tools" class="hidden border-t border-slate-800 bg-slate-950/95">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-2 text-xs">
+          <button id="btn-export-db" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg border border-slate-700 font-medium">Sauvegarder .sqlite</button>
+          <label class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg border border-slate-700 font-medium cursor-pointer">Importer .sqlite<input id="input-import-db" type="file" accept=".sqlite,.db" class="hidden" /></label>
+          <button id="btn-export-sales-csv" type="button" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-medium">Export CSV ventes</button>
+          <button id="btn-export-stock-csv" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-100 px-3 py-1.5 rounded-lg border border-slate-700 font-medium">Export CSV stock</button>
+          <button id="btn-daily-pdf-wa" type="button" class="boss-only hidden bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium">Rapport PDF + WhatsApp</button>
+          <button id="btn-reset-demo" type="button" class="boss-only hidden ml-auto bg-rose-950 hover:bg-rose-900 text-rose-200 px-3 py-1.5 rounded-lg border border-rose-800 font-medium">Réinitialiser démo</button>
+        </div>
+      </div>
+
+      <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto border-t border-slate-800/80">
+        <button data-tab="pos" type="button" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-amber-400 text-amber-300 whitespace-nowrap">Caisse</button>
+        <button data-tab="credits" type="button" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Clients</button>
+        <button data-tab="history" type="button" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Historique</button>
+        <button data-tab="stock" type="button" class="tab-btn boss-only hidden px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-amber-200/80 hover:text-amber-200 whitespace-nowrap">Stock &amp; Prix</button>
+        <button data-tab="employees" type="button" class="tab-btn boss-only hidden px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-amber-200/80 hover:text-amber-200 whitespace-nowrap">Employés</button>
+        <button data-tab="trash" type="button" class="tab-btn boss-only hidden px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-amber-200/80 hover:text-amber-200 whitespace-nowrap">Corbeille</button>
+        <button data-tab="security" type="button" class="tab-btn boss-only hidden px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-amber-200/80 hover:text-amber-200 whitespace-nowrap">Sécurité</button>
+      </nav>
+    </header>
+
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm text-sm px-4 py-3 rounded-xl shadow-lg border bg-slate-900 text-white border-slate-700"></div>
+
+    <!-- Modal Connexion Employé -->
+    <div id="employee-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-base text-slate-900">Ouverture session Employé</h2>
+          <button id="btn-close-employee-modal" type="button" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-600">Choisissez votre nom et entrez votre code d'accès.</p>
+        <div class="space-y-3">
+          <div>
+            <label for="employee-select" class="block text-xs font-medium text-slate-700 mb-1">Employé</label>
+            <select id="employee-select" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"></select>
+          </div>
+          <div>
+            <label for="employee-code-input" class="block text-xs font-medium text-slate-700 mb-1">Code employé</label>
+            <input id="employee-code-input" type="password" inputmode="numeric" placeholder="Code employé" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl tabular-nums" />
+          </div>
+          <button id="btn-submit-employee-login" type="button" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">Ouvrir la session</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Mode Patron -->
+    <div id="boss-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-base text-slate-900">Mode Patron — Ryckiel</h2>
+          <button id="btn-close-boss-modal" type="button" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-600">Entrez le code patron pour accéder aux onglets réservés.</p>
+        <input id="boss-code-input" type="password" inputmode="numeric" placeholder="Code patron" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl tabular-nums" />
+        <button id="btn-submit-boss-code" type="button" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2.5 rounded-xl text-sm">Valider</button>
+      </div>
+    </div>
+
+    <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+      <section class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs text-slate-500">Ventes du jour (FC)</div>
+          <div id="kpi-sales-cdf" class="text-xl font-bold mt-1 tabular-nums">0 FC</div>
+          <div id="kpi-sales-usd" class="text-xs text-slate-500 mt-0.5 tabular-nums">$0.00</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm">
+          <div class="text-xs text-slate-500">Alertes stock</div>
+          <div id="kpi-low-stock" class="text-xl font-bold mt-1 tabular-nums text-rose-600">—</div>
+          <div id="kpi-low-stock-nums" class="hidden"></div>
+          <div id="kpi-items-count" class="text-xs text-slate-500 mt-0.5">0 référence</div>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-stone-200 shadow-sm col-span-2 lg:col-span-1">
+          <div class="text-xs text-slate-500">Reçus en corbeille</div>
+          <div id="kpi-trash-count" class="text-xl font-bold mt-1 tabular-nums text-slate-800">0</div>
+          <div class="text-xs text-slate-500 mt-0.5">Restaurables</div>
+        </div>
+      </section>
+
+      <section id="view-pos" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+            <button id="btn-toggle-client" type="button" aria-expanded="true" class="w-full px-4 py-3 bg-stone-50 hover:bg-stone-100 flex items-center justify-between text-left text-sm">
+              <span class="font-semibold text-slate-800">1. Client : <strong id="client-summary-label" class="text-slate-950">Comptoir passage</strong></span>
+              <span class="text-xs text-amber-700 font-semibold">Ouvrir / Fermer</span>
+            </button>
+            <div id="panel-client" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-stone-200 relative">
+              <div class="relative">
+                <label for="pos-client-search" class="block text-xs font-medium text-slate-600 mb-1">Nom du client (obligatoire / enregistré)</label>
+                <input id="pos-client-search" type="text" autocomplete="off" placeholder="Saisissez le nom du client…" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
+                <div id="pos-client-suggestions" class="hidden mt-1 bg-white border border-slate-200 rounded-xl shadow-md max-h-44 overflow-y-auto divide-y divide-slate-100"></div>
+              </div>
+              <div>
+                <label for="pos-client-phone" class="block text-xs font-medium text-slate-600 mb-1">Numéro du client</label>
+                <input id="pos-client-phone" type="tel" autocomplete="off" placeholder="Ex. +243 970 000 000" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl tabular-nums" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2"><h2 class="font-semibold text-base">2. Sélection d'article</h2><span class="text-xs text-slate-500">Priorité Franc (FC) · Équivalent USD net</span></div>
+            <div class="relative flex gap-2">
+              <div class="flex-1 relative">
+                <label for="pos-item-search" class="block text-xs font-medium text-slate-600 mb-1">Rechercher un article</label>
+                <input id="pos-item-search" type="text" autocomplete="off" placeholder="Tapez ciment, fer, peinture, REF…" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
+                <div id="pos-item-suggestions" class="hidden mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100"></div>
+              </div>
+              <button id="btn-clear-selected-item" type="button" title="Effacer l'article en 1 clic" class="self-end px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-sm font-semibold">✕</button>
+            </div>
+
+            <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div id="sel-item-ref" class="text-xs font-mono text-amber-800">REF</div>
+                  <div id="sel-item-name" class="text-base font-semibold">Aucun article sélectionné</div>
+                  <div id="sel-item-stock" class="text-xs text-slate-600 mt-0.5">Stock disponible : —</div>
+                </div>
+                <div class="text-right">
+                  <div id="sel-item-price-cdf" class="text-lg font-bold tabular-nums">0 FC</div>
+                  <div id="sel-item-price-usd" class="text-xs text-slate-600 tabular-nums">$0.00</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div><label for="sel-item-qty" class="block text-xs font-medium text-slate-700 mb-1">Nombre de pièces</label><input id="sel-item-qty" type="number" step="1" min="1" value="1" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg tabular-nums font-semibold" /></div>
+                <div><div class="text-xs text-slate-600 mb-1">Sous-total (FC / USD)</div><div id="sel-item-subtotal" class="px-3 py-2 text-sm font-bold bg-white border border-stone-200 rounded-lg tabular-nums">0 FC · $0.00</div></div>
+                <button id="btn-add-selected-item" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-lg text-sm">Ajouter au ticket</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+            <button id="btn-toggle-catalog" type="button" aria-expanded="false" class="w-full px-4 py-3 flex items-center justify-between text-left text-sm font-semibold text-slate-800 hover:bg-slate-50"><span>Catalogue complet (ouvrir/fermer)</span><span id="catalog-chevron" class="text-slate-400">▸</span></button>
+            <div id="panel-catalog" class="hidden border-t border-stone-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-4 space-y-4">
+            <div class="flex items-center justify-between"><h2 class="font-semibold text-base">Ticket de vente</h2><span id="cart-count-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">0 ligne</span></div>
+            <div id="cart-list" class="divide-y divide-stone-100 border border-stone-200 rounded-xl max-h-64 overflow-y-auto"><div class="p-4 text-sm text-slate-400 text-center">Aucun article dans le ticket</div></div>
+
+            <div class="space-y-1.5 border-t border-stone-200 pt-3 text-sm">
+              <div class="flex justify-between"><span class="text-slate-600">Total FC (prioritaire)</span><span id="cart-total-cdf" class="font-bold tabular-nums text-slate-900">0 FC</span></div>
+              <div class="flex justify-between"><span class="text-slate-600">Équivalent USD net</span><span id="cart-total-usd" class="font-semibold tabular-nums text-amber-800">$0.00</span></div>
+            </div>
+
+            <div><label for="pos-payment-mode" class="block text-xs text-slate-600 mb-1">Mode de règlement</label><select id="pos-payment-mode" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg"><option value="CASH">Comptant</option><option value="MOBILE_MONEY">Mobile Money (0971986598)</option><option value="CREDIT">Crédit client</option></select></div>
+            <div id="momo-box" class="hidden rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900">Numéro Mobile Money : <strong class="font-mono">0971986598</strong></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div><label for="pos-paid-cdf" class="block text-xs text-slate-600 mb-1">Montant en Francs (FC)</label><input id="pos-paid-cdf" type="number" step="100" min="0" placeholder="Auto à la sélection" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums" /></div>
+              <div><div class="text-xs text-slate-600 mb-1">Équivalent USD net</div><div id="pos-paid-usd-net" class="px-3 py-2 text-sm font-bold bg-stone-50 border border-stone-200 rounded-lg tabular-nums">$0.00</div></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-checkout" type="button" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold py-2.5 px-4 rounded-xl text-sm">Valider la vente</button>
+              <button id="btn-print-last-receipt" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl text-sm">Imprimer reçu</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-credits" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+          <button id="btn-toggle-client-form" type="button" aria-expanded="true" class="w-full px-4 py-3 bg-stone-50 flex items-center justify-between text-left text-sm font-semibold"><span>Nouveau client / artisan</span><span class="text-xs text-amber-700">Ouvrir / Fermer</span></button>
+          <form id="form-client" class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-stone-200">
+            <input id="client-name" type="text" required placeholder="Nom ou entreprise" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <input id="client-phone" type="text" placeholder="Téléphone" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm">Ajouter client</button>
+          </form>
+        </div>
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Client</th>
+                <th class="px-4 py-3">Téléphone</th>
+                <th class="px-4 py-3 text-right">Solde dû (FC)</th>
+                <th class="px-4 py-3 text-right">Acompte (FC)</th>
+                <th class="boss-only hidden px-4 py-3 text-right">Actions Patron</th>
+              </tr>
+            </thead>
+            <tbody id="credits-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-history" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <input id="history-search" type="text" placeholder="Rechercher reçu, client, REF, caissier, statut ou article…" class="w-full sm:w-96 px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-print-daily-report" type="button" class="px-3.5 py-2 text-xs rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Rapport journalier (PDF + WhatsApp)</button>
+            <button id="btn-trash-all-sales" type="button" class="px-3.5 py-2 text-xs rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold">Tout mettre en corbeille</button>
+            <button id="btn-open-trash-tab" type="button" class="boss-only hidden px-3.5 py-2 text-xs rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold">Corbeille</button>
+          </div>
+        </div>
+
+        <div id="boss-daily-archive-card" class="boss-only hidden bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-800">Historique Patron — Rapports journaliers &amp; Annulations</h3>
+            <span class="text-xs text-slate-500">Conservé même après réinitialisation 00h00</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-4 py-2.5">Jour</th>
+                  <th class="px-4 py-2.5 text-right">Reçus valides</th>
+                  <th class="px-4 py-2.5 text-right">Annulations</th>
+                  <th class="px-4 py-2.5 text-right">Total FC</th>
+                  <th class="px-4 py-2.5 text-right">USD net</th>
+                  <th class="px-4 py-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="daily-archives-body" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Reçu</th>
+                <th class="px-4 py-3">Date</th>
+                <th class="px-4 py-3">Client</th>
+                <th class="px-4 py-3">Caissier</th>
+                <th class="px-4 py-3">Articles</th>
+                <th class="px-4 py-3">Statut</th>
+                <th class="px-4 py-3 text-right">Total FC</th>
+                <th class="px-4 py-3 text-right">USD net</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sales-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-stock" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+          <button id="btn-toggle-item-form" type="button" aria-expanded="true" class="w-full px-4 py-3 bg-stone-50 flex items-center justify-between text-left text-sm font-semibold"><span>Ajouter ou modifier un article (prix en Francs FC)</span><span class="text-xs text-amber-700">Ouvrir / Fermer</span></button>
+          <form id="form-item" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 border-t border-stone-200">
+            <input id="item-ref" type="text" required placeholder="REF" class="px-3 py-2 text-sm border border-slate-300 rounded-lg uppercase" />
+            <input id="item-name" type="text" required placeholder="Désignation" class="lg:col-span-2 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <input id="item-unit" type="text" required placeholder="Unité" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+            <input id="item-price-cdf" type="number" step="1" min="0" required placeholder="Prix en Francs (FC)" class="px-3 py-2 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            <div class="flex gap-2">
+              <input id="item-stock" type="number" step="0.01" min="0" required placeholder="Qté" class="w-1/2 px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums" />
+              <input id="item-min" type="number" step="0.01" min="0" required placeholder="Seuil" class="w-1/2 px-2.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            </div>
+            <button type="submit" class="sm:col-span-2 lg:col-span-6 bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm">Enregistrer dans SQLite</button>
+          </form>
+        </div>
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="px-4 py-3">N°</th>
+                <th class="px-4 py-3">REF</th>
+                <th class="px-4 py-3">Désignation</th>
+                <th class="px-4 py-3">Unité</th>
+                <th class="px-4 py-3 text-right">Prix (FC)</th>
+                <th class="px-4 py-3 text-right">Stock</th>
+                <th class="px-4 py-3 text-right">Seuil</th>
+                <th class="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="stock-table-body" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-employees" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-5 space-y-4">
+          <div>
+            <h2 class="font-semibold text-base text-slate-900">Gestion des employés (Patron)</h2>
+            <p class="text-xs text-slate-500">Ajoutez, modifiez le nom ou le code d'accès, ou supprimez un employé. Code par défaut initial : 1234.</p>
+          </div>
+          <form id="form-employee" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input id="emp-name" type="text" required placeholder="Nom de l'employé" class="px-3.5 py-2 text-sm border border-slate-300 rounded-lg uppercase" />
+            <input id="emp-code" type="text" inputmode="numeric" required minlength="4" placeholder="Code d'accès (4 chiffres min.)" class="px-3.5 py-2 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-4 rounded-lg text-sm">Ajouter employé</button>
+          </form>
+          <div class="overflow-x-auto border border-stone-200 rounded-xl">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">N°</th>
+                  <th class="px-4 py-3">Nom</th>
+                  <th class="px-4 py-3">Code d'accès</th>
+                  <th class="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="employees-table-body" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-trash" class="hidden space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-semibold">Corbeille des reçus</div>
+          <button id="btn-restore-all-sales" type="button" class="px-3.5 py-2 text-xs rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Tout restaurer</button>
+        </div>
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-stone-50 border-b border-stone-200 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">Reçu</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Client</th><th class="px-4 py-3 text-right">Total FC</th><th class="px-4 py-3 text-right">Action</th></tr></thead><tbody id="trash-table-body" class="divide-y divide-stone-100"></tbody></table></div>
+      </section>
+
+      <section id="view-security" class="hidden">
+        <div class="bg-white rounded-xl border border-stone-200 shadow-sm p-5 max-w-md space-y-4">
+          <h2 class="font-semibold text-base">Modifier le code patron (Ryckiel)</h2>
+          <form id="form-boss-code" class="space-y-3">
+            <div>
+              <label for="old-boss-code" class="block text-xs font-medium text-slate-600 mb-1">Ancien code patron</label>
+              <input id="old-boss-code" type="password" inputmode="numeric" required placeholder="Ancien code patron" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            </div>
+            <div>
+              <label for="new-boss-code" class="block text-xs font-medium text-slate-600 mb-1">Nouveau code patron</label>
+              <input id="new-boss-code" type="password" inputmode="numeric" required minlength="4" placeholder="Nouveau code patron (4 chiffres min.)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            </div>
+            <div>
+              <label for="confirm-boss-code" class="block text-xs font-medium text-slate-600 mb-1">Confirmer le nouveau code patron</label>
+              <input id="confirm-boss-code" type="password" inputmode="numeric" required minlength="4" placeholder="Confirmer le nouveau code" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg tabular-nums" />
+            </div>
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg text-sm">Enregistrer le code</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reçu de caisse -->
+  <div id="receipt-print-area" class="hidden max-w-md mx-auto text-xs font-mono text-slate-900">
+    <div class="text-center border-b border-dashed border-slate-400 pb-2 mb-2">
+      <div class="font-bold text-sm leading-tight whitespace-nowrap">QUINCAILLERIE RTK-FGM-MODERNE</div>
+      <div>Reçu de caisse</div>
+      <div id="rcpt-meta" class="text-[11px] text-slate-600 mt-1"></div>
+    </div>
+    <div id="rcpt-client" class="mb-1 font-semibold"></div>
+    <div id="rcpt-employee" class="mb-2 text-[11px] text-slate-700"></div>
+    <div id="rcpt-lines" class="border-t border-b border-dashed border-slate-400 py-2 space-y-1.5"></div>
+    <div id="rcpt-totals" class="mt-2 space-y-1"></div>
+    <div class="text-center border-t border-dashed border-slate-400 mt-3 pt-2 text-[11px]">
+      <div class="font-semibold">Merci pour votre confiance cher client.</div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'quin_rtk_fgm_sqlite_v6';
+    const BOSS_WHATSAPP_NUMBER = '243971986598';
+    let db = null, fxRate = 2800, bossCode = '1234', isBossUnlocked = false;
+    let selectedItem = null, selectedClientName = 'Comptoir passage', selectedClientId = 1;
+    let activeEmployee = { id: null, name: 'NARYEL' };
+    let cart = [], lastReceipt = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-4 right-4 z-50 max-w-sm text-sm px-4 py-3 rounded-xl shadow-lg border ${isError ? 'bg-rose-950 text-rose-100 border-rose-700' : 'bg-slate-900 text-white border-slate-700'}`;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3400);
+    }
+    function escapeCsv(v) { const s = String(v ?? ''); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
+    function escapeAttr(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+    function downloadFile(filename, content, mime) { const blob = content instanceof Blob ? content : new Blob([content], { type: mime }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    function persistDb() { if (!db) return; try { const bytes = db.export(); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]); localStorage.setItem(STORAGE_KEY, btoa(bin)); } catch (_) {} }
+    function netUsd(cdf) { return Math.max(0, Number(cdf) || 0) / fxRate; }
+    function todayKey() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function formatLocalDateTime(isoOrDate) {
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      if (Number.isNaN(d.getTime())) return String(isoOrDate || '');
+      return d.toLocaleString('fr-FR', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+    function formatLocalTimeShort(isoOrDate) {
+      const d = isoOrDate ? new Date(isoOrDate) : new Date();
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function createSchemaAndSeed(database) {
+      database.run(`
+        CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT UNIQUE NOT NULL, name TEXT NOT NULL, unit TEXT NOT NULL, price_usd REAL NOT NULL, stock REAL NOT NULL, min_stock REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS clients (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, phone TEXT DEFAULT '', balance_usd REAL NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS employees (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, code TEXT NOT NULL DEFAULT '1234');
+        CREATE TABLE IF NOT EXISTS sales (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_no TEXT NOT NULL, created_at TEXT NOT NULL, client_id INTEGER, client_name TEXT NOT NULL DEFAULT 'Comptoir passage', client_phone TEXT DEFAULT '', employee_name TEXT NOT NULL DEFAULT 'NARYEL', currency TEXT NOT NULL, payment_mode TEXT NOT NULL, fx_rate REAL NOT NULL, total_usd REAL NOT NULL, paid_usd REAL NOT NULL, due_usd REAL NOT NULL, items_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'VALID', cancelled_at TEXT DEFAULT '', deleted INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS daily_archives (id INTEGER PRIMARY KEY AUTOINCREMENT, report_date TEXT UNIQUE NOT NULL, generated_at TEXT NOT NULL, valid_count INTEGER NOT NULL DEFAULT 0, cancelled_count INTEGER NOT NULL DEFAULT 0, total_cdf REAL NOT NULL DEFAULT 0, total_usd REAL NOT NULL DEFAULT 0, summary_json TEXT NOT NULL DEFAULT '[]');
+      `);
+      try { database.run("ALTER TABLE sales ADD COLUMN status TEXT NOT NULL DEFAULT 'VALID'"); } catch (_) {}
+      try { database.run("ALTER TABLE sales ADD COLUMN cancelled_at TEXT DEFAULT ''"); } catch (_) {}
+      try { database.run("ALTER TABLE sales ADD COLUMN client_phone TEXT DEFAULT ''"); } catch (_) {}
+      try { database.run("ALTER TABLE sales ADD COLUMN employee_name TEXT NOT NULL DEFAULT 'NARYEL'"); } catch (_) {}
+
+      database.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('fx_rate', '2800')`);
+      database.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('boss_code', '1234')`);
+      database.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('active_day', '${todayKey()}')`);
+
+      if ((database.exec('SELECT COUNT(*) FROM employees')[0]?.values?.[0]?.[0] ?? 0) === 0) {
+        database.run("INSERT OR IGNORE INTO employees (name, code) VALUES ('NARYEL', '1234'), ('NAOMI', '1234')");
+      }
+
+      if ((database.exec('SELECT COUNT(*) FROM items')[0]?.values?.[0]?.[0] ?? 0) === 0) {
+        [['CIM-425','Ciment gris 42.5N','sac',11.5,85,25],['FER-12','Fer à béton HA 12mm (12m)','barre',7.8,18,30],['POI-20','Pointes charpente 70mm','kg',2.4,42,15],['PEI-20L','Peinture acrylique blanche','seau 20L',28,6,8],['TUB-PVC32','Tube PVC évacuation 32mm','pièce',4.5,50,12],['DIS-115','Disque tronçonnage métal 115mm','pièce',1.25,9,20]].forEach(r => database.run('INSERT OR IGNORE INTO items (sku,name,unit,price_usd,stock,min_stock) VALUES (?,?,?,?,?,?)', r));
+        database.run(`INSERT OR IGNORE INTO clients (name,phone,balance_usd) VALUES ('Comptoir passage','',0),('Entreprise Kabila BTP','+243 990 000 111',145.5),('Maçon Joseph Mwamba','+243 810 000 222',32),('Ryckiel Chantier Nord','+243 850 000 333',0)`);
+      }
+    }
+
+    function queryAll(sql, params = []) { const stmt = db.prepare(sql); stmt.bind(params); const rows = []; while (stmt.step()) rows.push(stmt.getAsObject()); stmt.free(); return rows; }
+
+    function loadSettings() {
+      const fx = parseFloat(queryAll("SELECT value FROM settings WHERE key='fx_rate'")[0]?.value);
+      fxRate = Number.isFinite(fx) && fx > 0 ? fx : 2800;
+      document.getElementById('fx-rate-input').value = fxRate;
+      bossCode = String(queryAll("SELECT value FROM settings WHERE key='boss_code'")[0]?.value || '1234');
+      const emps = queryAll('SELECT * FROM employees ORDER BY id ASC');
+      if (emps.length) {
+        const match = emps.find(e => e.name === activeEmployee.name) || emps[0];
+        activeEmployee = { id: match.id, name: match.name };
+      }
+      document.getElementById('active-employee-name').textContent = activeEmployee.name;
+    }
+
+    function buildDaySummary(dateKey) {
+      const rows = queryAll("SELECT * FROM sales WHERE deleted=0 AND substr(created_at,1,10)=? ORDER BY id ASC", [dateKey]);
+      const validRows = rows.filter(r => (r.status || 'VALID') !== 'CANCELLED');
+      const cancelledRows = rows.filter(r => (r.status || 'VALID') === 'CANCELLED');
+      const totalUsd = validRows.reduce((a, r) => a + Number(r.total_usd || 0), 0);
+      const totalCdf = Math.round(totalUsd * fxRate);
+      return { dateKey, validCount: validRows.length, cancelledCount: cancelledRows.length, totalCdf, totalUsd, rows };
+    }
+
+    function archiveDaySnapshot(dateKey, autoReset = false) {
+      const s = buildDaySummary(dateKey);
+      const compact = s.rows.map(r => ({
+        receipt_no: r.receipt_no,
+        created_at: r.created_at,
+        client_name: r.client_name,
+        employee_name: r.employee_name || 'NARYEL',
+        status: r.status || 'VALID',
+        total_cdf: Math.round(Number(r.total_usd || 0) * fxRate),
+        total_usd: Number(r.total_usd || 0)
+      }));
+      db.run(`INSERT INTO daily_archives (report_date, generated_at, valid_count, cancelled_count, total_cdf, total_usd, summary_json)
+        VALUES (?,?,?,?,?,?,?)
+        ON CONFLICT(report_date) DO UPDATE SET
+          generated_at=excluded.generated_at,
+          valid_count=excluded.valid_count,
+          cancelled_count=excluded.cancelled_count,
+          total_cdf=excluded.total_cdf,
+          total_usd=excluded.total_usd,
+          summary_json=excluded.summary_json`,
+        [dateKey, new Date().toISOString(), s.validCount, s.cancelledCount, s.totalCdf, s.totalUsd, JSON.stringify(compact)]
+      );
+      if (autoReset) {
+        db.run("INSERT OR REPLACE INTO settings (key,value) VALUES ('active_day',?)", [todayKey()]);
+      }
+      persistDb();
+    }
+
+    function checkMidnightReset() {
+      const curDay = todayKey();
+      const savedDay = queryAll("SELECT value FROM settings WHERE key='active_day'")[0]?.value || curDay;
+      if (savedDay !== curDay) {
+        archiveDaySnapshot(savedDay, true);
+        showToast(`Nouvelle journée (${curDay}) : ventes du jour réinitialisées à 0 FC (historique patron conservé)`);
+      }
+    }
+
+    function generateDailyReportPdf(dateKey = todayKey()) {
+      const jsPDF = window.jspdf?.jsPDF;
+      if (!jsPDF) { showToast('Bibliothèque PDF non chargée', true); return null; }
+      const s = buildDaySummary(dateKey);
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      doc.setFontSize(14);
+      doc.text('QUINCAILLERIE RTK-FGM-MODERNE', 105, 16, { align: 'center' });
+      doc.setFontSize(10);
+      doc.text(`Rapport fin de journée — Date : ${dateKey}`, 105, 24, { align: 'center' });
+      doc.text(`Montant total vente du jour : ${s.totalCdf.toLocaleString('fr-FR')} FC ($${s.totalUsd.toFixed(2)}) | Valides : ${s.validCount} | Annulations : ${s.cancelledCount}`, 14, 33);
+
+      const body = s.rows.map((r, idx) => {
+        let lines = [];
+        try { lines = JSON.parse(r.items_json || '[]'); } catch (_) {}
+        const art = lines.map(l => `${l.qty}x ${l.name} (${l.sku || ''})`).join(', ') || '—';
+        const st = (r.status || 'VALID') === 'CANCELLED' ? 'ANNULÉ' : 'VALIDE';
+        return [
+          String(idx + 1),
+          r.receipt_no,
+          formatLocalTimeShort(r.created_at),
+          r.client_name,
+          r.employee_name || 'NARYEL',
+          art,
+          st,
+          `${Math.round(Number(r.total_usd || 0) * fxRate).toLocaleString('fr-FR')} FC`
+        ];
+      });
+
+      doc.autoTable({
+        startY: 38,
+        head: [['N°', 'Reçu', 'Heure', 'Client', 'Caissier', 'Articles', 'Statut', 'Montant FC']],
+        body: body.length ? body : [['—', '—', '—', 'Aucune opération', '—', '—', '—', '0 FC']],
+        styles: { fontSize: 7.5 },
+        headStyles: { fillColor: [15, 23, 42] }
+      });
+
+      const yEnd = (doc.lastAutoTable?.finalY || 60) + 10;
+      doc.setFontSize(10);
+      doc.text(`TOTAL VENTES DU JOUR : ${s.totalCdf.toLocaleString('fr-FR')} FC ($${s.totalUsd.toFixed(2)})`, 14, yEnd);
+      doc.setFontSize(9);
+      doc.text('Merci pour votre confiance cher client.', 105, yEnd + 8, { align: 'center' });
+
+      const filename = `rapport_journalier_RTK_FGM_${dateKey}.pdf`;
+      doc.save(filename);
+      return { dateKey, s, filename };
+    }
+
+    function sendDailyReportPdfAndWhatsApp(dateKey = todayKey()) {
+      const res = generateDailyReportPdf(dateKey);
+      if (!res) return;
+      archiveDaySnapshot(dateKey, false);
+      const { s, filename } = res;
+
+      const pad = (v, n) => String(v).padEnd(n, ' ').slice(0, n);
+      const header = `${pad('N°', 3)}|${pad('RECU', 8)}|${pad('CLIENT', 14)}|${pad('STATUT', 6)}|${pad('TOTAL FC', 10)}`;
+      const sep = '-'.repeat(header.length);
+      const tableRows = s.rows.length
+        ? s.rows.map((r, i) => {
+            const st = (r.status || 'VALID') === 'CANCELLED' ? 'ANNUL' : 'VALID';
+            const cdf = `${Math.round(Number(r.total_usd || 0) * fxRate).toLocaleString('fr-FR')} FC`;
+            return `${pad(i + 1, 3)}|${pad(r.receipt_no, 8)}|${pad(r.client_name, 14)}|${pad(st, 6)}|${pad(cdf, 10)}`;
+          })
+        : [pad('Aucune opération', header.length)];
+
+      const msg = [
+        `*QUINCAILLERIE RTK-FGM-MODERNE*`,
+        `Rapport fin de journée : *${dateKey}*`,
+        `PDF : *${filename}*`,
+        `Montant total vente du jour : *${s.totalCdf.toLocaleString('fr-FR')} FC* ($${s.totalUsd.toFixed(2)})`,
+        `Valides : ${s.validCount} | Annulés : ${s.cancelledCount}`,
+        '```',
+        header,
+        sep,
+        ...tableRows,
+        '```',
+        `TOTAL VENTE DU JOUR : *${s.totalCdf.toLocaleString('fr-FR')} FC*`,
+        `Merci pour votre confiance cher client.`
+      ].join('\n');
+
+      const waUrl = `https://wa.me/${BOSS_WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+      showToast('PDF généré et tableau WhatsApp (0971986598) prêt');
+    }
+
+    function applyRoleUi() {
+      document.querySelectorAll('.boss-only').forEach(el => el.classList.toggle('hidden', !isBossUnlocked));
+      const empBtn = document.getElementById('btn-mode-employee');
+      const bossBtn = document.getElementById('btn-mode-boss');
+      if (isBossUnlocked) {
+        bossBtn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold';
+        empBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium';
+      } else {
+        empBtn.className = 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold';
+        bossBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium';
+      }
+      const activeTab = document.querySelector('.tab-btn.border-amber-400')?.dataset.tab || 'pos';
+      if (!isBossUnlocked && ['stock', 'employees', 'trash', 'security'].includes(activeTab)) switchTab('pos');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('border-amber-400', active); b.classList.toggle('text-amber-300', active);
+        b.classList.toggle('border-transparent', !active); b.classList.toggle('text-slate-400', !active);
+      });
+      ['pos','credits','history','stock','employees','trash','security'].forEach(n => document.getElementById(`view-${n}`).classList.toggle('hidden', n !== tab));
+    }
+
+    function openEmployeeLoginModal() {
+      const sel = document.getElementById('employee-select');
+      const emps = queryAll('SELECT * FROM employees ORDER BY id ASC');
+      sel.innerHTML = emps.map(e => `<option value="${e.id}" ${e.name === activeEmployee.name ? 'selected' : ''}>${e.name}</option>`).join('');
+      document.getElementById('employee-code-input').value = '';
+      document.getElementById('employee-modal').classList.remove('hidden');
+    }
+
+    function ensureClientSaved(name, phone = '') {
+      const clean = (name || '').trim() || 'Comptoir passage';
+      const cleanPhone = (phone || '').trim();
+      db.run('INSERT OR IGNORE INTO clients (name, phone, balance_usd) VALUES (?, ?, 0)', [clean, cleanPhone]);
+      if (cleanPhone) db.run('UPDATE clients SET phone = ? WHERE name = ? AND (phone = "" OR phone IS NULL)', [cleanPhone, clean]);
+      const row = queryAll('SELECT id, name, phone FROM clients WHERE name = ?', [clean])[0];
+      selectedClientId = row ? row.id : 1;
+      selectedClientName = clean;
+      document.getElementById('client-summary-label').textContent = cleanPhone ? `${clean} (${cleanPhone})` : clean;
+      return cleanPhone || (row?.phone || '');
+    }
+
+    function selectItem(item) {
+      selectedItem = item;
+      const unitCdf = Math.round(Number(item.price_usd) * fxRate);
+      document.getElementById('pos-item-search').value = item.name;
+      document.getElementById('pos-item-suggestions').classList.add('hidden');
+      document.getElementById('sel-item-ref').textContent = `REF : ${item.sku}`;
+      document.getElementById('sel-item-name').textContent = item.name;
+      document.getElementById('sel-item-stock').textContent = `Stock disponible : ${Number(item.stock)} ${item.unit}`;
+      document.getElementById('sel-item-price-cdf').textContent = `${unitCdf.toLocaleString('fr-FR')} FC / ${item.unit}`;
+      document.getElementById('sel-item-price-usd').textContent = `$${Number(item.price_usd).toFixed(2)}`;
+      updateSelectedSubtotal();
+      syncPaidCdfFromCart();
+    }
+
+    function clearSelectedItem() {
+      selectedItem = null;
+      document.getElementById('pos-item-search').value = '';
+      document.getElementById('pos-item-suggestions').classList.add('hidden');
+      document.getElementById('sel-item-ref').textContent = 'REF';
+      document.getElementById('sel-item-name').textContent = 'Aucun article sélectionné';
+      document.getElementById('sel-item-stock').textContent = 'Stock disponible : —';
+      document.getElementById('sel-item-price-cdf').textContent = '0 FC';
+      document.getElementById('sel-item-price-usd').textContent = '$0.00';
+      document.getElementById('sel-item-subtotal').textContent = '0 FC · $0.00';
+    }
+
+    function updateSelectedSubtotal() {
+      const qty = Math.max(0, parseFloat(document.getElementById('sel-item-qty').value) || 0);
+      const usd = qty * (selectedItem ? Number(selectedItem.price_usd) : 0);
+      document.getElementById('sel-item-subtotal').textContent = `${Math.round(usd * fxRate).toLocaleString('fr-FR')} FC · $${usd.toFixed(2)}`;
+    }
+
+    function syncPaidCdfFromCart() {
+      const totalUsd = cart.reduce((a, r) => a + r.price_usd * r.qty, 0);
+      const totalCdf = Math.round(totalUsd * fxRate);
+      document.getElementById('pos-paid-cdf').value = totalCdf > 0 ? String(totalCdf) : '';
+      updatePaidUsdPreview();
+    }
+
+    function updatePaidUsdPreview() {
+      const cdf = Math.max(0, parseFloat(document.getElementById('pos-paid-cdf').value) || 0);
+      document.getElementById('pos-paid-usd-net').textContent = `$${netUsd(cdf).toFixed(2)}`;
+    }
+
+    function renderItemSuggestions() {
+      const q = (document.getElementById('pos-item-search').value || '').trim().toLowerCase();
+      const box = document.getElementById('pos-item-suggestions');
+      if (!q) return box.classList.add('hidden');
+      const matches = queryAll('SELECT * FROM items ORDER BY id ASC').filter(i => i.name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q));
+      box.innerHTML = matches.length ? '' : '<div class="p-3 text-xs text-slate-400">Aucun article</div>';
+      matches.slice(0,8).forEach(m => {
+        const b = document.createElement('button'); b.type='button'; b.className='w-full px-3.5 py-2.5 text-left hover:bg-amber-50 flex justify-between text-sm';
+        b.innerHTML=`<span><strong>${m.name}</strong> <span class="text-xs font-mono text-slate-400">REF: ${m.sku}</span></span><span class="tabular-nums font-semibold">${Math.round(Number(m.price_usd)*fxRate).toLocaleString('fr-FR')} FC</span>`;
+        b.addEventListener('click', () => selectItem(m)); box.appendChild(b);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function renderClientSuggestions() {
+      const q = (document.getElementById('pos-client-search').value || '').trim().toLowerCase();
+      const box = document.getElementById('pos-client-suggestions');
+      const clients = queryAll('SELECT id, name, phone FROM clients ORDER BY name ASC').filter(c => !q || c.name.toLowerCase().includes(q));
+      if (!clients.length) return box.classList.add('hidden');
+      box.innerHTML = '';
+      clients.slice(0,8).forEach(c => {
+        const b = document.createElement('button'); b.type='button'; b.className='w-full px-3 py-2 text-left hover:bg-amber-50 text-sm font-medium flex justify-between';
+        b.innerHTML = `<span>${c.name}</span><span class="text-xs text-slate-500">${c.phone || ''}</span>`;
+        b.addEventListener('click', () => {
+          selectedClientId = c.id; selectedClientName = c.name;
+          document.getElementById('pos-client-search').value = c.name;
+          document.getElementById('pos-client-phone').value = c.phone || '';
+          document.getElementById('client-summary-label').textContent = c.phone ? `${c.name} (${c.phone})` : c.name;
+          box.classList.add('hidden');
+        });
+        box.appendChild(b);
+      });
+      box.classList.remove('hidden');
+    }
+
+    function renderCatalogDrawer() {
+      const panel = document.getElementById('panel-catalog'); panel.innerHTML = '';
+      queryAll('SELECT * FROM items ORDER BY id ASC').forEach((item, idx) => {
+        const b = document.createElement('button'); b.type='button'; b.className='text-left p-2.5 rounded-lg border border-stone-200 hover:border-amber-400 flex justify-between text-xs';
+        b.innerHTML=`<div><div class="font-semibold">N°${idx+1} · ${item.name}</div><div class="text-slate-500">REF: ${item.sku} · ${Number(item.stock)} ${item.unit}</div></div><div class="font-bold tabular-nums">${Math.round(Number(item.price_usd)*fxRate).toLocaleString('fr-FR')} FC</div>`;
+        b.addEventListener('click', () => selectItem(item)); panel.appendChild(b);
+      });
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cart-list'); document.getElementById('cart-count-badge').textContent = `${cart.length} ligne${cart.length>1?'s':''}`;
+      list.innerHTML = cart.length ? '' : '<div class="p-4 text-sm text-slate-400 text-center">Aucun article dans le ticket</div>';
+      cart.forEach(r => {
+        const lineUsd = r.price_usd * r.qty;
+        const lineCdf = Math.round(lineUsd * fxRate);
+        const d = document.createElement('div'); d.className='p-3 flex justify-between items-center gap-2 text-sm';
+        d.innerHTML = `<div><div class="font-medium">${r.name} <span class="text-xs font-mono text-slate-400">(${r.sku})</span></div><div class="text-xs text-slate-500 tabular-nums">${lineCdf.toLocaleString('fr-FR')} FC · $${lineUsd.toFixed(2)} (${r.qty} ${r.unit})</div></div><div class="flex items-center gap-1"><button data-dec type="button" class="w-7 h-7 rounded bg-stone-100 font-bold">-</button><button data-inc type="button" class="w-7 h-7 rounded bg-stone-100 font-bold">+</button><button data-rm type="button" class="px-2 h-7 rounded bg-rose-100 text-rose-700 text-xs font-semibold">Retirer</button></div>`;
+        d.querySelector('[data-dec]').addEventListener('click', () => { r.qty--; if (r.qty<=0) cart = cart.filter(x=>x.id!==r.id); renderCart(); syncPaidCdfFromCart(); });
+        d.querySelector('[data-inc]').addEventListener('click', () => { r.qty++; renderCart(); syncPaidCdfFromCart(); });
+        d.querySelector('[data-rm]').addEventListener('click', () => { cart = cart.filter(x=>x.id!==r.id); renderCart(); syncPaidCdfFromCart(); });
+        list.appendChild(d);
+      });
+      const totalUsd = cart.reduce((a,r)=>a+r.price_usd*r.qty,0);
+      document.getElementById('cart-total-cdf').textContent = `${Math.round(totalUsd*fxRate).toLocaleString('fr-FR')} FC`;
+      document.getElementById('cart-total-usd').textContent = `$${totalUsd.toFixed(2)}`;
+    }
+
+    function renderKpis() {
+      const today = todayKey();
+      const sales = queryAll("SELECT total_usd,created_at,status FROM sales WHERE deleted=0 AND (status IS NULL OR status!='CANCELLED')");
+      const todayUsd = sales.filter(s=>String(s.created_at).startsWith(today)).reduce((a,s)=>a+Number(s.total_usd||0),0);
+      const items = queryAll('SELECT id,sku,name,stock,min_stock FROM items ORDER BY id ASC');
+      const lowStockItems = items
+        .map((i, idx) => ({ ...i, num: idx + 1 }))
+        .filter(i => Number(i.stock) <= Number(i.min_stock));
+      const trashCount = queryAll('SELECT COUNT(*) AS c FROM sales WHERE deleted=1')[0]?.c ?? 0;
+
+      document.getElementById('kpi-sales-cdf').textContent = `${Math.round(todayUsd*fxRate).toLocaleString('fr-FR')} FC`;
+      document.getElementById('kpi-sales-usd').textContent = `$${todayUsd.toFixed(2)}`;
+
+      const alertEl = document.getElementById('kpi-low-stock');
+      if (lowStockItems.length) {
+        alertEl.textContent = lowStockItems.map(x => `Art n°${x.num}`).join(', ');
+        alertEl.className = 'text-xl font-bold mt-1 tabular-nums text-rose-600';
+      } else {
+        alertEl.textContent = 'Aucun';
+        alertEl.className = 'text-xl font-bold mt-1 tabular-nums text-slate-400';
+      }
+
+      document.getElementById('kpi-items-count').textContent = `${items.length} référence(s)`;
+      document.getElementById('kpi-trash-count').textContent = String(trashCount);
+    }
+
+    function renderStockTable() {
+      const tb = document.getElementById('stock-table-body'); tb.innerHTML = '';
+      queryAll('SELECT * FROM items ORDER BY id ASC').forEach((r, idx) => {
+        const num = idx + 1;
+        const priceCdf = Math.round(Number(r.price_usd) * fxRate);
+        const isLow = Number(r.stock) <= Number(r.min_stock);
+        const tr = document.createElement('tr');
+        if (isLow) tr.className = 'bg-rose-50/70';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-semibold tabular-nums ${isLow ? 'text-rose-600' : ''}">${num}</td>
+          <td class="px-4 py-2.5"><input class="w-28 px-2 py-1 text-xs font-mono border border-slate-300 rounded uppercase edit-ref" value="${escapeAttr(r.sku)}" /></td>
+          <td class="px-4 py-2.5"><input class="w-44 px-2 py-1 text-xs border border-slate-300 rounded edit-name" value="${escapeAttr(r.name)}" /></td>
+          <td class="px-4 py-2.5"><input class="w-20 px-2 py-1 text-xs border border-slate-300 rounded edit-unit" value="${escapeAttr(r.unit)}" /></td>
+          <td class="px-4 py-2.5 text-right"><input type="number" step="1" class="w-28 px-2 py-1 text-xs border border-slate-300 rounded text-right tabular-nums edit-price-cdf" value="${priceCdf}" /></td>
+          <td class="px-4 py-2.5 text-right"><input type="number" step="0.01" class="w-20 px-2 py-1 text-xs border border-slate-300 rounded text-right tabular-nums edit-stock" value="${Number(r.stock)}" /></td>
+          <td class="px-4 py-2.5 text-right"><input type="number" step="0.01" class="w-20 px-2 py-1 text-xs border border-slate-300 rounded text-right tabular-nums edit-min" value="${Number(r.min_stock)}" /></td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button data-save type="button" class="px-2.5 py-1 text-xs rounded bg-slate-900 text-white hover:bg-slate-800">Sauver</button>
+            <button data-del type="button" class="px-2.5 py-1 text-xs rounded bg-rose-100 text-rose-800 hover:bg-rose-200 font-medium">Supprimer</button>
+          </td>`;
+        tr.querySelector('[data-save]').addEventListener('click', () => {
+          const newRef = tr.querySelector('.edit-ref').value.trim().toUpperCase();
+          if (!newRef) return showToast('La REF est obligatoire', true);
+          const newCdf = Math.max(0, parseFloat(tr.querySelector('.edit-price-cdf').value) || 0);
+          const newUsd = newCdf / fxRate;
+          try {
+            db.run('UPDATE items SET sku=?, name=?, unit=?, price_usd=?, stock=?, min_stock=? WHERE id=?', [
+              newRef,
+              tr.querySelector('.edit-name').value.trim(),
+              tr.querySelector('.edit-unit').value.trim(),
+              newUsd,
+              parseFloat(tr.querySelector('.edit-stock').value) || 0,
+              parseFloat(tr.querySelector('.edit-min').value) || 0,
+              r.id
+            ]);
+            if (selectedItem && selectedItem.id === r.id) selectedItem.sku = newRef;
+            persistDb(); renderAll(); showToast(`Article N°${num} (${newRef}) modifié`);
+          } catch (_) {
+            showToast('Cette REF existe déjà sur un autre article', true);
+          }
+        });
+        tr.querySelector('[data-del]').addEventListener('click', () => {
+          if (!confirm(`Supprimer définitivement l'article N°${num} (${r.sku} — ${r.name}) du stock ?`)) return;
+          db.run('DELETE FROM items WHERE id=?', [r.id]);
+          if (selectedItem && selectedItem.id === r.id) clearSelectedItem();
+          persistDb(); renderAll(); showToast(`Article ${r.sku} supprimé`);
+        });
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderEmployeesTable() {
+      const tb = document.getElementById('employees-table-body'); if (!tb) return; tb.innerHTML = '';
+      const emps = queryAll('SELECT * FROM employees ORDER BY id ASC');
+      emps.forEach((emp, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-semibold tabular-nums">${idx + 1}</td>
+          <td class="px-4 py-2.5"><input class="w-48 px-2.5 py-1 text-xs border border-slate-300 rounded uppercase emp-edit-name" value="${escapeAttr(emp.name)}" /></td>
+          <td class="px-4 py-2.5"><input type="text" inputmode="numeric" class="w-32 px-2.5 py-1 text-xs border border-slate-300 rounded tabular-nums emp-edit-code" value="${escapeAttr(emp.code)}" /></td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button data-save type="button" class="px-2.5 py-1 text-xs rounded bg-slate-900 text-white hover:bg-slate-800">Sauver</button>
+            <button data-del type="button" class="px-2.5 py-1 text-xs rounded bg-rose-100 text-rose-800 hover:bg-rose-200 font-medium">Supprimer</button>
+          </td>`;
+        tr.querySelector('[data-save]').addEventListener('click', () => {
+          const newName = tr.querySelector('.emp-edit-name').value.trim().toUpperCase();
+          const newCode = tr.querySelector('.emp-edit-code').value.trim();
+          if (!newName || newCode.length < 4) return showToast('Nom requis et code de 4 caractères min.', true);
+          try {
+            db.run('UPDATE employees SET name=?, code=? WHERE id=?', [newName, newCode, emp.id]);
+            if (activeEmployee.id === emp.id) activeEmployee.name = newName;
+            persistDb(); renderAll(); showToast(`Employé ${newName} mis à jour`);
+          } catch (_) {
+            showToast('Ce nom d’employé existe déjà', true);
+          }
+        });
+        tr.querySelector('[data-del]').addEventListener('click', () => {
+          if (emps.length <= 1) return showToast('Gardez au moins un employé actif', true);
+          if (!confirm(`Supprimer l'employé ${emp.name} ?`)) return;
+          db.run('DELETE FROM employees WHERE id=?', [emp.id]);
+          if (activeEmployee.id === emp.id) {
+            const first = queryAll('SELECT * FROM employees ORDER BY id ASC')[0];
+            if (first) activeEmployee = { id: first.id, name: first.name };
+          }
+          persistDb(); renderAll(); showToast(`Employé ${emp.name} supprimé`);
+        });
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderCreditsTable() {
+      const tb = document.getElementById('credits-table-body'); tb.innerHTML = '';
+      queryAll('SELECT * FROM clients ORDER BY name ASC').forEach(c => {
+        const balCdf = Math.round(Number(c.balance_usd) * fxRate);
+        const tr = document.createElement('tr');
+        const bossCells = isBossUnlocked ? `
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            <div class="inline-flex flex-wrap items-center justify-end gap-1">
+              <input type="text" placeholder="Nom" class="w-32 px-2 py-1 text-xs border border-slate-300 rounded client-edit-name" value="${escapeAttr(c.name)}" />
+              <input type="text" placeholder="Téléphone" class="w-32 px-2 py-1 text-xs border border-slate-300 rounded tabular-nums client-edit-phone" value="${escapeAttr(c.phone || '')}" />
+              <input type="number" step="100" min="0" placeholder="Solde FC" class="w-28 px-2 py-1 text-xs border border-amber-300 bg-amber-50/40 rounded text-right tabular-nums client-edit-balance" value="${balCdf}" />
+              <button data-save type="button" class="px-2.5 py-1 text-xs rounded bg-slate-900 text-white hover:bg-slate-800">Sauver</button>
+              <button data-del type="button" class="px-2.5 py-1 text-xs rounded bg-rose-100 text-rose-800 hover:bg-rose-200 font-medium">Supprimer</button>
+            </div>
+          </td>` : '';
+
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-medium">${c.name}</td>
+          <td class="px-4 py-2.5 text-slate-500 tabular-nums">${c.phone || '—'}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums font-semibold">${balCdf.toLocaleString('fr-FR')} FC</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            <input type="number" step="100" min="0" placeholder="FC" class="w-28 px-2 py-1 text-xs border border-slate-300 rounded mr-1 tabular-nums acompte-input" />
+            <button data-pay type="button" class="px-2.5 py-1 text-xs rounded bg-emerald-600 text-white">Encaisser</button>
+          </td>
+          ${bossCells}`;
+
+        const payInp = tr.querySelector('.acompte-input');
+        tr.querySelector('[data-pay]').addEventListener('click', () => {
+          const cdf = parseFloat(payInp.value);
+          if (!Number.isFinite(cdf) || cdf <= 0) return showToast('Montant FC invalide', true);
+          db.run('UPDATE clients SET balance_usd=? WHERE id=?', [Math.max(0, Number(c.balance_usd) - netUsd(cdf)), c.id]);
+          persistDb(); renderAll(); showToast('Acompte enregistré');
+        });
+
+        if (isBossUnlocked) {
+          tr.querySelector('[data-save]').addEventListener('click', () => {
+            const newName = tr.querySelector('.client-edit-name').value.trim();
+            const newPhone = tr.querySelector('.client-edit-phone').value.trim();
+            const newBalanceCdf = Math.max(0, parseFloat(tr.querySelector('.client-edit-balance').value) || 0);
+            if (!newName) return showToast('Le nom du client est obligatoire', true);
+            const newBalanceUsd = netUsd(newBalanceCdf);
+            try {
+              db.run('UPDATE clients SET name=?, phone=?, balance_usd=? WHERE id=?', [newName, newPhone, newBalanceUsd, c.id]);
+              db.run('UPDATE sales SET client_name=?, client_phone=? WHERE client_id=?', [newName, newPhone, c.id]);
+              if (selectedClientId === c.id) {
+                selectedClientName = newName;
+                document.getElementById('pos-client-search').value = newName;
+                document.getElementById('pos-client-phone').value = newPhone;
+                document.getElementById('client-summary-label').textContent = newPhone ? `${newName} (${newPhone})` : newName;
+              }
+              persistDb(); renderAll(); showToast(`Client ${newName} mis à jour`);
+            } catch (_) {
+              showToast('Ce nom de client existe déjà', true);
+            }
+          });
+
+          tr.querySelector('[data-del]').addEventListener('click', () => {
+            if (c.name === 'Comptoir passage') return showToast('Comptoir passage ne peut pas être supprimé', true);
+            if (!confirm(`Supprimer définitivement le client "${c.name}" ?`)) return;
+            db.run('DELETE FROM clients WHERE id=?', [c.id]);
+            if (selectedClientId === c.id) {
+              selectedClientId = 1;
+              selectedClientName = 'Comptoir passage';
+              document.getElementById('pos-client-search').value = '';
+              document.getElementById('pos-client-phone').value = '';
+              document.getElementById('client-summary-label').textContent = selectedClientName;
+            }
+            persistDb(); renderAll(); showToast(`Client ${c.name} supprimé`);
+          });
+        }
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderDailyArchivesTable() {
+      const tb = document.getElementById('daily-archives-body'); if (!tb) return; tb.innerHTML = '';
+      const rows = queryAll('SELECT * FROM daily_archives ORDER BY report_date DESC LIMIT 30');
+      if (!rows.length) {
+        tb.innerHTML = '<tr><td colspan="6" class="px-4 py-3 text-xs text-slate-400 text-center">Aucun rapport archivé pour le moment</td></tr>';
+        return;
+      }
+      rows.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2.5 font-mono text-xs font-semibold">${a.report_date}</td><td class="px-4 py-2.5 text-right tabular-nums">${a.valid_count}</td><td class="px-4 py-2.5 text-right tabular-nums text-rose-700">${a.cancelled_count}</td><td class="px-4 py-2.5 text-right tabular-nums font-semibold">${Math.round(Number(a.total_cdf||0)).toLocaleString('fr-FR')} FC</td><td class="px-4 py-2.5 text-right tabular-nums text-amber-800">$${Number(a.total_usd||0).toFixed(2)}</td><td class="px-4 py-2.5 text-right"><button type="button" class="px-2.5 py-1 text-xs rounded bg-emerald-700 text-white">PDF + WA</button></td>`;
+        tr.querySelector('button').addEventListener('click', () => sendDailyReportPdfAndWhatsApp(a.report_date));
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderSalesTable() {
+      const q = (document.getElementById('history-search').value || '').trim().toLowerCase();
+      const tb = document.getElementById('sales-table-body'); tb.innerHTML = '';
+      const rows = queryAll('SELECT * FROM sales WHERE deleted=0 ORDER BY id DESC LIMIT 200').filter(s => {
+        if (!q) return true;
+        const itemsText = String(s.items_json || '').toLowerCase();
+        const st = String(s.status || 'VALID').toLowerCase();
+        return String(s.receipt_no).toLowerCase().includes(q)
+          || String(s.client_name).toLowerCase().includes(q)
+          || String(s.employee_name || '').toLowerCase().includes(q)
+          || itemsText.includes(q)
+          || st.includes(q);
+      });
+      rows.forEach(s => {
+        let lines = [];
+        try { lines = JSON.parse(s.items_json || '[]'); } catch (_) {}
+        const itemsSummary = lines.map(l => `${l.qty}× ${l.name} (${l.sku || ''})`).join(', ') || '—';
+        const isCancelled = (s.status || 'VALID') === 'CANCELLED';
+        const tr = document.createElement('tr');
+        if (isCancelled) tr.className = 'bg-rose-50/40 text-slate-500';
+        tr.innerHTML = `
+          <td class="px-4 py-2.5 font-mono text-xs">${s.receipt_no}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-500">${formatLocalDateTime(s.created_at)}</td>
+          <td class="px-4 py-2.5 font-medium">${s.client_name}${s.client_phone ? `<div class="text-[11px] text-slate-400">${s.client_phone}</div>` : ''}</td>
+          <td class="px-4 py-2.5 text-xs font-medium text-slate-700">${s.employee_name || 'NARYEL'}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-600 max-w-xs truncate">${itemsSummary}</td>
+          <td class="px-4 py-2.5 text-xs">${isCancelled ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold">Annulé</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Validé</span>'}</td>
+          <td class="px-4 py-2.5 text-right tabular-nums font-semibold ${isCancelled ? 'line-through' : ''}">${Math.round(Number(s.total_usd)*fxRate).toLocaleString('fr-FR')} FC</td>
+          <td class="px-4 py-2.5 text-right tabular-nums text-amber-800 ${isCancelled ? 'line-through' : ''}">$${Number(s.total_usd).toFixed(2)}</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1">
+            <button data-p type="button" class="px-2 py-1 text-xs rounded bg-slate-900 text-white">Reçu</button>
+            ${isCancelled ? '' : '<button data-c type="button" class="px-2 py-1 text-xs rounded bg-amber-100 text-amber-900 font-medium">Annuler</button>'}
+            <button data-d type="button" class="px-2 py-1 text-xs rounded bg-rose-100 text-rose-800">Corbeille</button>
+          </td>`;
+        tr.querySelector('[data-p]').addEventListener('click',()=>printReceiptData({
+          receiptNo:s.receipt_no,createdAt:s.created_at,clientName:s.client_name,clientPhone:s.client_phone||'',
+          employeeName:s.employee_name||'NARYEL',mode:s.payment_mode,fxRate:Number(s.fx_rate),
+          totalUsd:Number(s.total_usd),paidUsd:Number(s.paid_usd),dueUsd:Number(s.due_usd),status:s.status||'VALID',lines
+        }));
+        const cancelBtn = tr.querySelector('[data-c]');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', () => {
+            if (!confirm(`Annuler le reçu ${s.receipt_no} ? Il restera dans l'historique patron mais ne sera plus comptabilisé dans les ventes du jour.`)) return;
+            lines.forEach(l => {
+              if (l.id) {
+                const cur = queryAll('SELECT stock FROM items WHERE id=?', [l.id])[0];
+                if (cur) db.run('UPDATE items SET stock=? WHERE id=?', [Number(cur.stock || 0) + Number(l.qty || 0), l.id]);
+              }
+            });
+            if (s.client_id && Number(s.due_usd || 0) > 0) {
+              db.run('UPDATE clients SET balance_usd=MAX(0, balance_usd - ?) WHERE id=?', [Number(s.due_usd), s.client_id]);
+            }
+            db.run("UPDATE sales SET status='CANCELLED', cancelled_at=? WHERE id=?", [new Date().toISOString(), s.id]);
+            archiveDaySnapshot(String(s.created_at).slice(0, 10), false);
+            persistDb(); renderAll(); showToast(`Reçu ${s.receipt_no} annulé (trace conservée)`);
+          });
+        }
+        tr.querySelector('[data-d]').addEventListener('click',()=>{db.run('UPDATE sales SET deleted=1 WHERE id=?',[s.id]);persistDb();renderAll();showToast(`${s.receipt_no} envoyé en corbeille`);});
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderTrashTable() {
+      const tb = document.getElementById('trash-table-body'); tb.innerHTML = '';
+      queryAll('SELECT * FROM sales WHERE deleted=1 ORDER BY id DESC').forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="px-4 py-2.5 font-mono text-xs">${s.receipt_no}</td><td class="px-4 py-2.5 text-xs text-slate-500">${formatLocalDateTime(s.created_at)}</td><td class="px-4 py-2.5 font-medium">${s.client_name}</td><td class="px-4 py-2.5 text-right tabular-nums">${Math.round(Number(s.total_usd)*fxRate).toLocaleString('fr-FR')} FC</td><td class="px-4 py-2.5 text-right"><button type="button" class="px-2.5 py-1 text-xs rounded bg-emerald-700 text-white">Restaurer</button></td>`;
+        tr.querySelector('button').addEventListener('click',()=>{db.run('UPDATE sales SET deleted=0 WHERE id=?',[s.id]);persistDb();renderAll();showToast(`${s.receipt_no} restauré`);});
+        tb.appendChild(tr);
+      });
+    }
+
+    function printReceiptData(d) {
+      if(!d) return showToast('Aucun reçu à imprimer',true);
+      const stLabel = (d.status || 'VALID') === 'CANCELLED' ? ' — [ANNULÉ]' : '';
+      const rate = Number(d.fxRate || fxRate);
+      document.getElementById('rcpt-meta').textContent = `${d.receiptNo}${stLabel} · ${formatLocalDateTime(d.createdAt)} · Taux ${rate}`;
+      document.getElementById('rcpt-client').textContent = `Client : ${d.clientName}${d.clientPhone ? ` · Tél : ${d.clientPhone}` : ''} · Mode : ${d.mode}`;
+      document.getElementById('rcpt-employee').textContent = `Caissier(e) : ${d.employeeName || activeEmployee.name}`;
+      document.getElementById('rcpt-lines').innerHTML = (d.lines||[]).map(l => {
+        const unitCdf = Math.round(Number(l.price_usd) * rate);
+        const lineCdf = Math.round(Number(l.price_usd) * Number(l.qty) * rate);
+        return `
+          <div class="space-y-0.5">
+            <div class="font-semibold">${l.name} <span class="text-[10px] font-normal">${l.sku || '—'}</span></div>
+            <div class="flex justify-between text-[11px]">
+              <span>PU: ${unitCdf.toLocaleString('fr-FR')} FC × ${l.qty}</span>
+              <span class="font-semibold">${lineCdf.toLocaleString('fr-FR')} FC</span>
+            </div>
+          </div>`;
+      }).join('');
+      document.getElementById('rcpt-totals').innerHTML = `
+        <div class="flex justify-between font-bold"><span>Total FC</span><span>${Math.round(d.totalUsd*rate).toLocaleString('fr-FR')} FC</span></div>
+        <div class="flex justify-between"><span>Équivalent USD net</span><span>$${Number(d.totalUsd).toFixed(2)}</span></div>`;
+      document.getElementById('receipt-print-area').classList.remove('hidden');
+      window.print();
+      setTimeout(()=>document.getElementById('receipt-print-area').classList.add('hidden'),500);
+    }
+
+    function resetPosFieldsAfterSale() {
+      cart = [];
+      clearSelectedItem();
+      document.getElementById('sel-item-qty').value = '1';
+      document.getElementById('pos-client-search').value = '';
+      document.getElementById('pos-client-phone').value = '';
+      document.getElementById('pos-paid-cdf').value = '';
+      document.getElementById('pos-payment-mode').value = 'CASH';
+      document.getElementById('momo-box').classList.add('hidden');
+      selectedClientId = 1;
+      selectedClientName = 'Comptoir passage';
+      document.getElementById('client-summary-label').textContent = selectedClientName;
+      updatePaidUsdPreview();
+      renderCart();
+    }
+
+    function renderAll() {
+      checkMidnightReset();
+      loadSettings();
+      applyRoleUi();
+      renderKpis();
+      renderCatalogDrawer();
+      renderCart();
+      updatePaidUsdPreview();
+      renderStockTable();
+      renderEmployeesTable();
+      renderCreditsTable();
+      renderDailyArchivesTable();
+      renderSalesTable();
+      renderTrashTable();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+      const toggle=(btnId,panelId,chevId)=>document.getElementById(btnId).addEventListener('click',()=>{const p=document.getElementById(panelId); const h=!p.classList.contains('hidden'); p.classList.toggle('hidden',h); document.getElementById(btnId).setAttribute('aria-expanded',String(!h)); if(chevId) document.getElementById(chevId).textContent=h?'▸':'▾';});
+      toggle('btn-toggle-tools','panel-tools',null); toggle('btn-toggle-catalog','panel-catalog','catalog-chevron'); toggle('btn-toggle-client','panel-client',null); toggle('btn-toggle-item-form','form-item',null); toggle('btn-toggle-client-form','form-client',null);
+
+      document.getElementById('btn-mode-employee').addEventListener('click', () => {
+        isBossUnlocked = false;
+        applyRoleUi();
+        renderCreditsTable();
+        openEmployeeLoginModal();
+      });
+      document.getElementById('btn-close-employee-modal').addEventListener('click', () => document.getElementById('employee-modal').classList.add('hidden'));
+      document.getElementById('btn-submit-employee-login').addEventListener('click', () => {
+        const empId = Number(document.getElementById('employee-select').value);
+        const code = document.getElementById('employee-code-input').value.trim();
+        const emp = queryAll('SELECT * FROM employees WHERE id=?', [empId])[0];
+        if (!emp || String(emp.code) !== code) return showToast('Code employé incorrect', true);
+        activeEmployee = { id: emp.id, name: emp.name };
+        document.getElementById('active-employee-name').textContent = emp.name;
+        document.getElementById('employee-modal').classList.add('hidden');
+        showToast(`Session ouverte : ${emp.name}`);
+      });
+
+      document.getElementById('btn-mode-boss').addEventListener('click',()=>{document.getElementById('boss-code-input').value='';document.getElementById('boss-modal').classList.remove('hidden');});
+      document.getElementById('btn-close-boss-modal').addEventListener('click',()=>document.getElementById('boss-modal').classList.add('hidden'));
+      document.getElementById('btn-submit-boss-code').addEventListener('click',()=>{const code=document.getElementById('boss-code-input').value.trim();if(code===bossCode){isBossUnlocked=true;document.getElementById('boss-modal').classList.add('hidden');applyRoleUi();renderCreditsTable();showToast('Mode Patron activé');}else showToast('Code patron incorrect',true);});
+      document.getElementById('btn-open-trash-tab').addEventListener('click',()=>switchTab('trash'));
+
+      document.getElementById('form-employee').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('emp-name').value.trim().toUpperCase();
+        const code = document.getElementById('emp-code').value.trim();
+        if (!name || code.length < 4) return showToast('Nom requis et code de 4 chiffres min.', true);
+        try {
+          db.run('INSERT INTO employees (name, code) VALUES (?, ?)', [name, code]);
+          e.target.reset(); persistDb(); renderAll(); showToast(`Employé ${name} ajouté`);
+        } catch (_) {
+          showToast('Cet employé existe déjà', true);
+        }
+      });
+
+      document.getElementById('form-boss-code').addEventListener('submit', e => {
+        e.preventDefault();
+        const oldCode = document.getElementById('old-boss-code').value.trim();
+        const next = document.getElementById('new-boss-code').value.trim();
+        const confirmCode = document.getElementById('confirm-boss-code').value.trim();
+        if (oldCode !== bossCode) return showToast('Ancien code patron incorrect', true);
+        if (next.length < 4) return showToast('Nouveau code : 4 caractères minimum', true);
+        if (next !== confirmCode) return showToast('Les deux nouveaux codes ne correspondent pas', true);
+        db.run("INSERT OR REPLACE INTO settings (key,value) VALUES ('boss_code',?)", [next]);
+        bossCode = next;
+        e.target.reset();
+        persistDb();
+        showToast('Code patron mis à jour');
+      });
+
+      document.getElementById('pos-item-search').addEventListener('input',renderItemSuggestions); document.getElementById('pos-item-search').addEventListener('focus',renderItemSuggestions);
+      document.getElementById('btn-clear-selected-item').addEventListener('click',clearSelectedItem);
+      document.getElementById('sel-item-qty').addEventListener('input',updateSelectedSubtotal);
+      document.getElementById('btn-add-selected-item').addEventListener('click',()=>{
+        if(!selectedItem)return showToast('Sélectionnez un article',true);
+        const qty=Math.max(0,parseFloat(document.getElementById('sel-item-qty').value)||0);
+        if(qty<=0)return showToast('Quantité invalide',true);
+        const fresh=queryAll('SELECT * FROM items WHERE id=?',[selectedItem.id])[0];
+        if(!fresh||qty>Number(fresh.stock))return showToast('Stock insuffisant',true);
+        const ex=cart.find(c=>c.id===fresh.id);
+        if(ex){ex.qty+=qty;ex.sku=fresh.sku;}
+        else cart.push({id:fresh.id,sku:fresh.sku,name:fresh.name,unit:fresh.unit,price_usd:Number(fresh.price_usd),qty});
+        renderCart();syncPaidCdfFromCart();showToast('Ajouté au ticket');
+      });
+      document.getElementById('pos-client-search').addEventListener('input',renderClientSuggestions); document.getElementById('pos-client-search').addEventListener('focus',renderClientSuggestions);
+      document.getElementById('pos-payment-mode').addEventListener('change',e=>{document.getElementById('momo-box').classList.toggle('hidden',e.target.value!=='MOBILE_MONEY');});
+      document.getElementById('pos-paid-cdf').addEventListener('input',updatePaidUsdPreview);
+      document.getElementById('history-search').addEventListener('input',renderSalesTable);
+      document.getElementById('fx-rate-input').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!Number.isFinite(v)||v<=0)return;db.run("INSERT OR REPLACE INTO settings (key,value) VALUES ('fx_rate',?)",[String(v)]);persistDb();renderAll();});
+
+      document.getElementById('btn-checkout').addEventListener('click',()=>{
+        if(!cart.length)return showToast('Ticket vide',true);
+        const typedClient=document.getElementById('pos-client-search').value.trim();
+        const typedPhone=document.getElementById('pos-client-phone').value.trim();
+        if(!typedClient) return showToast('Veuillez saisir le nom du client',true);
+        const savedPhone = ensureClientSaved(typedClient, typedPhone);
+        const mode=document.getElementById('pos-payment-mode').value;
+        const totalUsd=cart.reduce((a,r)=>a+r.price_usd*r.qty,0);
+        const rawCdf=document.getElementById('pos-paid-cdf').value;
+        const paidCdf=rawCdf===''?(mode==='CREDIT'?0:Math.round(totalUsd*fxRate)):Math.max(0,parseFloat(rawCdf)||0);
+        const paidUsd=netUsd(paidCdf);
+        const dueUsd=Math.max(0,totalUsd-paidUsd);
+        cart.forEach(r=>{const cur=queryAll('SELECT stock FROM items WHERE id=?',[r.id])[0];db.run('UPDATE items SET stock=? WHERE id=?',[Math.max(0,Number(cur?.stock||0)-r.qty),r.id]);});
+        if(dueUsd>0.009)db.run('UPDATE clients SET balance_usd=balance_usd+? WHERE id=?',[dueUsd,selectedClientId]);
+        const receiptNo=`Q-${Date.now().toString().slice(-6)}`,createdAt=new Date().toISOString(),linesSnapshot=cart.map(x=>({...x}));
+        db.run("INSERT INTO sales (receipt_no,created_at,client_id,client_name,client_phone,employee_name,currency,payment_mode,fx_rate,total_usd,paid_usd,due_usd,items_json,status,cancelled_at,deleted) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'VALID','',0)",[receiptNo,createdAt,selectedClientId,selectedClientName,savedPhone,activeEmployee.name,'CDF',mode,fxRate,totalUsd,paidUsd,dueUsd,JSON.stringify(linesSnapshot)]);
+        archiveDaySnapshot(todayKey(), false);
+        lastReceipt={receiptNo,createdAt,clientName:selectedClientName,clientPhone:savedPhone,employeeName:activeEmployee.name,mode,fxRate,totalUsd,paidUsd,dueUsd,status:'VALID',lines:linesSnapshot};
+        resetPosFieldsAfterSale();persistDb();renderAll();showToast(`Vente ${receiptNo} enregistrée`);
+      });
+
+      document.getElementById('btn-print-last-receipt').addEventListener('click',()=>printReceiptData(lastReceipt));
+      document.getElementById('btn-print-daily-report').addEventListener('click',()=>sendDailyReportPdfAndWhatsApp(todayKey()));
+      document.getElementById('btn-daily-pdf-wa').addEventListener('click',()=>sendDailyReportPdfAndWhatsApp(todayKey()));
+      document.getElementById('btn-trash-all-sales').addEventListener('click',()=>{db.run('UPDATE sales SET deleted=1 WHERE deleted=0');persistDb();renderAll();showToast('Historique envoyé en corbeille');});
+      document.getElementById('btn-restore-all-sales').addEventListener('click',()=>{db.run('UPDATE sales SET deleted=0 WHERE deleted=1');persistDb();renderAll();showToast('Corbeille restaurée');});
+
+      document.getElementById('form-item').addEventListener('submit',e=>{
+        e.preventDefault();
+        const ref = document.getElementById('item-ref').value.trim().toUpperCase();
+        const name = document.getElementById('item-name').value.trim();
+        const unit = document.getElementById('item-unit').value.trim();
+        const priceCdf = Math.max(0, parseFloat(document.getElementById('item-price-cdf').value) || 0);
+        const priceUsd = priceCdf / fxRate;
+        const stock = parseFloat(document.getElementById('item-stock').value) || 0;
+        const minStock = parseFloat(document.getElementById('item-min').value) || 0;
+
+        db.run(`INSERT INTO items (sku,name,unit,price_usd,stock,min_stock) VALUES (?,?,?,?,?,?) ON CONFLICT(sku) DO UPDATE SET name=excluded.name,unit=excluded.unit,price_usd=excluded.price_usd,stock=excluded.stock,min_stock=excluded.min_stock`,[
+          ref, name, unit, priceUsd, stock, minStock
+        ]);
+        const saved = queryAll('SELECT * FROM items WHERE sku=?', [ref])[0];
+        if (saved) selectItem(saved);
+        e.target.reset();
+        persistDb();
+        renderAll();
+        showToast(`Article ${ref} enregistré dans SQLite`);
+      });
+
+      document.getElementById('form-client').addEventListener('submit',e=>{e.preventDefault();db.run('INSERT OR IGNORE INTO clients (name,phone,balance_usd) VALUES (?,?,0)',[document.getElementById('client-name').value.trim(),document.getElementById('client-phone').value.trim()]);e.target.reset();persistDb();renderAll();showToast('Client enregistré');});
+      document.getElementById('btn-export-stock-csv').addEventListener('click',()=>downloadFile('stock_quin_rtk.csv',['numero,ref,designation,unite,prix_fc,stock,seuil_min',...queryAll('SELECT * FROM items ORDER BY id ASC').map((r,i)=>[i+1,r.sku,r.name,r.unit,Math.round(Number(r.price_usd)*fxRate),r.stock,r.min_stock].map(escapeCsv).join(','))].join('\n'),'text/csv;charset=utf-8;'));
+      document.getElementById('btn-export-sales-csv').addEventListener('click',()=>downloadFile('ventes_quin_rtk.csv',['recu,date,client,telephone,caissier,statut,mode,taux_fc,total_fc,total_usd,paye_usd,reste_du_usd',...queryAll('SELECT * FROM sales WHERE deleted=0').map(r=>[r.receipt_no,formatLocalDateTime(r.created_at),r.client_name,r.client_phone||'',r.employee_name||'NARYEL',r.status||'VALID',r.payment_mode,r.fx_rate,Math.round(Number(r.total_usd)*fxRate),r.total_usd,r.paid_usd,r.due_usd].map(escapeCsv).join(','))].join('\n'),'text/csv;charset=utf-8;'));
+      document.getElementById('btn-export-db').addEventListener('click',()=>{downloadFile('quin_rtk_backup.sqlite',new Blob([db.export()],{type:'application/x-sqlite3'}),'application/x-sqlite3');showToast('Sauvegarde .sqlite exportée');});
+      document.getElementById('input-import-db').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const SQL=await window.initSqlJs({locateFile:x=>`https://cdn.jsdelivr.net/npm/sql.js@1.11.0/dist/${x}`});db=new SQL.Database(new Uint8Array(await f.arrayBuffer()));createSchemaAndSeed(db);persistDb();renderAll();showToast('Base importée');});
+      document.getElementById('btn-reset-demo').addEventListener('click',async()=>{try{localStorage.removeItem(STORAGE_KEY);}catch(_){}const SQL=await window.initSqlJs({locateFile:x=>`https://cdn.jsdelivr.net/npm/sql.js@1.11.0/dist/${x}`});db=new SQL.Database();createSchemaAndSeed(db);resetPosFieldsAfterSale();persistDb();renderAll();showToast('Démo réinitialisée');});
+    }
+
+    window.addEventListener('DOMContentLoaded',async()=>{
+      bindEvents();
+      try{
+        const SQL=await window.initSqlJs({locateFile:x=>`https://cdn.jsdelivr.net/npm/sql.js@1.11.0/dist/${x}`});
+        let loaded=false;
+        try{const b64=localStorage.getItem(STORAGE_KEY);if(b64){const bin=atob(b64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);db=new SQL.Database(bytes);loaded=true;}}catch(_){}
+        if(!loaded)db=new SQL.Database();
+        createSchemaAndSeed(db);
+        checkMidnightReset();
+        persistDb();
+        document.getElementById('db-status').textContent='SQLite actif · Mobile Money 0971986598';
+        renderAll();
+        setInterval(() => {
+          const prev = queryAll("SELECT value FROM settings WHERE key='active_day'")[0]?.value;
+          if (prev && prev !== todayKey()) renderAll();
+        }, 60000);
+      }catch(e){console.error(e);document.getElementById('db-status').textContent='Erreur SQLite';showToast('Impossible de charger SQLite',true);}
+    });
+  </script>
+</body>
+</html>

@@ -87,7 +87,9 @@
         <div class="bg-white rounded-2xl border border-slate-300 p-4 sm:p-5 space-y-4 shadow-sm overflow-visible">
           <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <p class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-teal-800">FICHE DE PRÉSENCE</p>
+              <p class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-teal-800">
+                FICHE DE PRÉSENCE — <span id="sheet-month-label" class="capitalize"></span>
+              </p>
               <h2 id="sheet-emp-name" class="text-xl font-bold text-slate-900">Carole</h2>
               <div class="no-print flex flex-wrap items-center gap-2 mt-2">
                 <button id="sheet-btn-save" type="button" class="px-3 py-1.5 rounded-xl bg-teal-700 text-white text-xs font-bold active:scale-95">Enregistrer</button>
@@ -123,7 +125,7 @@
           <!-- Récapitulatif des pertes du mois en bas de la fiche -->
           <div class="rounded-2xl border border-red-200 bg-red-50/40 p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-red-900">Récapitulatif des pertes du mois</h3>
+              <h3 class="text-sm font-bold text-red-900">Récapitulatif des pertes du mois (<span id="loss-month-label" class="capitalize"></span>)</h3>
               <div class="flex items-center gap-2">
                 <button id="btn-toggle-loss-box" type="button" class="no-print px-3 py-1 rounded-xl border border-red-300 bg-white text-red-800 text-xs font-bold active:scale-95">
                   + Perte à une date
@@ -295,6 +297,8 @@
         const d = new Date();
         return toISO(d.getFullYear(), d.getMonth() + 1, d.getDate());
       };
+      const monthLabelFR = (year, month) =>
+        new Date(year, month - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
       const defaultDB = {
         org: 'CABINE RTK FGM',
@@ -649,6 +653,7 @@
               date: d,
               typeLabel,
               scope: hasTeamLoss ? 'equipe' : 'personnel',
+              ratio: e.ratio,
               mention,
               presentVal,
               absentVal,
@@ -699,12 +704,12 @@
         const noBonus = unjustifiedCount >= 2 || hasLoss;
 
         const congratsMessage = hasNoAbsence
-          ? `Félicitations ${name} ! Aucune absence enregistrée ce mois-ci.`
+          ? `Félicitations ${name} ! Aucune absence enregistrée en ${monthLabelFR(year, month)}.`
           : '';
 
         const bonusLines = noBonus ? [
-          "Vous n'aurez aucun bonus ce mois-ci.",
-          `Absences non justifiées : ${fmtDays(unjustifiedCount)} j (≥ 2 annule le bonus) • Total absences : ${fmtDays(totalAbsentDays)} j.`,
+          `Vous n'aurez aucun bonus ce mois-ci (${monthLabelFR(year, month)}).`,
+          `Absences non justifiées : ${fmtDays(unjustifiedCount)} j (supérieur ou égal à 2 annule le bonus) • Total absences : ${fmtDays(totalAbsentDays)} j.`,
           `Perte totale du mois : ${fmtUSD(totalUSD)} / ${fmtCDF(totalCDF)} (1 perte annule le bonus).`
         ] : [];
 
@@ -749,7 +754,7 @@
 
         const nextUSD = Math.max(0, monthData.totalUSD + deltaUSD);
         const nextCDF = Math.max(0, monthData.totalCDF + deltaCDF);
-        preview.textContent = `Total estimé (${targetYear}-${pad(targetMonth)}) : ${fmtUSD(nextUSD)} / ${fmtCDF(nextCDF)}`;
+        preview.textContent = `Total estimé (${monthLabelFR(targetYear, targetMonth)}) : ${fmtUSD(nextUSD)} / ${fmtCDF(nextCDF)}`;
       }
 
       function renderEmployeeSelect() {
@@ -760,8 +765,14 @@
 
       function renderCalendar() {
         document.getElementById('header-org').textContent = db.org || 'CABINE RTK FGM';
+        const label = monthLabelFR(viewYear, viewMonth);
+        document.getElementById('month-label').textContent = label;
+        const sheetMonthEl = document.getElementById('sheet-month-label');
+        if (sheetMonthEl) sheetMonthEl.textContent = label;
+        const lossMonthEl = document.getElementById('loss-month-label');
+        if (lossMonthEl) lossMonthEl.textContent = label;
+
         const dt = new Date(viewYear, viewMonth - 1, 1);
-        document.getElementById('month-label').textContent = dt.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
         const firstWeekday = (dt.getDay() + 6) % 7;
         const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
         const grid = document.getElementById('calendar-grid');
@@ -849,6 +860,12 @@
       function renderSheet() {
         const data = getEmployeeMonthData(viewYear, viewMonth, sheetEmployee);
         const isSaved = Boolean(db.savedSheets[sheetKey(viewYear, viewMonth, sheetEmployee)]);
+        const label = monthLabelFR(viewYear, viewMonth);
+
+        const sheetMonthEl = document.getElementById('sheet-month-label');
+        if (sheetMonthEl) sheetMonthEl.textContent = label;
+        const lossMonthEl = document.getElementById('loss-month-label');
+        if (lossMonthEl) lossMonthEl.textContent = label;
 
         document.getElementById('sheet-emp-name').textContent = sheetEmployee;
         document.getElementById('sig-employee').textContent = sheetEmployee;
@@ -1001,8 +1018,9 @@
 
         if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return data; }
         const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+        const mLabel = monthLabelFR(year, month);
         doc.setFontSize(11);
-        doc.text(`${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE`, 40, 32);
+        doc.text(`${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE (${mLabel})`, 40, 32);
         doc.setFontSize(16);
         doc.text(name, 40, 54);
         doc.setFontSize(9.5);
@@ -1031,7 +1049,7 @@
         let yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 20 : 420;
         doc.setFontSize(11);
         doc.setTextColor(153, 27, 27);
-        doc.text('Recapitulatif des pertes du mois', 40, yEnd);
+        doc.text(`Recapitulatif des pertes du mois (${mLabel})`, 40, yEnd);
         doc.setTextColor(0, 0, 0);
 
         const lossBody = data.lossRows.length
@@ -1048,7 +1066,7 @@
         yEnd = (doc.lastAutoTable && doc.lastAutoTable.finalY) ? doc.lastAutoTable.finalY + 24 : 560;
         if (data.hasNoAbsence) {
           doc.setTextColor(4, 120, 87);
-          const wrappedCongrats = doc.splitTextToSize(`Felicitations ${name} ! Aucune absence enregistree ce mois-ci.`, 515);
+          const wrappedCongrats = doc.splitTextToSize(`Felicitations ${name} ! Aucune absence enregistree en ${mLabel}.`, 515);
           doc.text(wrappedCongrats, 40, yEnd);
           yEnd += wrappedCongrats.length * 14 + 8;
           doc.setTextColor(0, 0, 0);
@@ -1056,7 +1074,8 @@
         if (data.noBonus) {
           doc.setTextColor(185, 28, 28);
           for (const line of data.bonusLines) {
-            const wrapped = doc.splitTextToSize(line, 515);
+            const cleanLine = line.replace(/≥/g, 'superieur ou egal a');
+            const wrapped = doc.splitTextToSize(cleanLine, 515);
             doc.text(wrapped, 40, yEnd);
             yEnd += wrapped.length * 14 + 2;
           }
@@ -1074,12 +1093,13 @@
         const data = buildPDF(year, month, name, true);
         if (!data) return;
 
+        const mLabel = monthLabelFR(year, month);
         const lossLines = data.lossRows.length
           ? data.lossRows.map((lr) => `• ${lr.date} (${lr.typeLabel}) : ${lr.lossUSD.toFixed(2)} $ / ${Math.round(lr.lossCDF)} FC — ${lr.note}`).join('\n')
           : '• Aucune perte enregistrée ce mois-ci.';
 
         const msg = encodeURIComponent(
-          `${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE (${year}-${pad(month)}) - ${name}\n` +
+          `${db.org || 'CABINE RTK FGM'} — FICHE DE PRÉSENCE (${mLabel} / ${year}-${pad(month)}) - ${name}\n` +
           `${data.daysInMonth}/${fmtDays(data.absentDays)} • Présence cumulée : ${fmtDays(data.presentDays)} j • Partielles : ${fmtDays(data.partialPresentSum)} j\n` +
           `Absences : ${fmtDays(data.absentDays)} j (${fmtDays(data.unjustifiedCount)} non justifiée(s))\n` +
           `${data.sundayPresent} dimanches P • ${data.sundayAbsent} dimanches A\n` +
